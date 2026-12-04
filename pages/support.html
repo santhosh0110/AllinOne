@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en" data-root="..">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Support Us (Optional Donations) — EverydayKit</title>
+  <meta name="description" content="Voluntarily support EverydayKit via UPI or Buy Me a Coffee. All 246 live tools remain 100% free for everyone.">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self';">
+  <link rel="canonical" href="https://everydaykit.example/pages/support.html">
+  <link rel="manifest" href="../manifest.webmanifest">
+  <script src="../js/theme-init.js"></script>
+  <link rel="stylesheet" href="../css/variables.css">
+  <link rel="stylesheet" href="../css/reset.css">
+  <link rel="stylesheet" href="../css/themes.css">
+  <link rel="stylesheet" href="../css/layout.css">
+  <link rel="stylesheet" href="../css/components.css">
+  <link rel="stylesheet" href="../css/responsive.css">
+  <link rel="stylesheet" href="../css/pages/info.css">
+</head>
+<body data-page="support">
+  <a href="#main-content" class="skip-link">Skip to main content</a>
+  <header id="site-header" class="site-header"></header>
+
+  <main id="main-content">
+    <section class="page-hero">
+      <div class="container">
+        <span class="badge">100% Voluntary · Zero Paywalls</span>
+        <h1 class="page-title mt-3">Support EverydayKit</h1>
+        <p class="page-lead">
+          Every tool on EverydayKit is free for everyone without accounts or subscriptions. If these utilities save you time, an optional contribution helps cover domain costs and ongoing maintenance.
+        </p>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container support-grid">
+        <div class="card prose-card">
+          <h2>Choose an Optional Amount</h2>
+          <p>There is never any requirement to donate, no locked features, and no recurring charges. EverydayKit never collects card numbers or banking credentials directly on this website.</p>
+
+          <div class="form-group">
+            <span class="form-label">Suggested Amounts</span>
+            <div id="donation-amount-chips" class="amount-chips" role="group" aria-label="Suggested donation amounts"></div>
+          </div>
+
+          <div class="form-group">
+            <label for="donation-custom-amount" class="form-label">Or Enter Custom Amount (₹)</label>
+            <input id="donation-custom-amount" type="number" min="1" step="1" class="input" placeholder="e.g. 500">
+          </div>
+
+          <p id="donation-selected-label" class="form-hint" aria-live="polite"></p>
+
+          <div id="donation-placeholder-notice" class="alert alert-warning" hidden>
+            <span>Note for site owners: Payment details shown here currently use configurable placeholders in <code>config/donation-config.js</code>. Update them with your own verified UPI ID and payment links before accepting live contributions.</span>
+          </div>
+        </div>
+
+        <div class="prose-card">
+          <h2>Available Support Channels</h2>
+          <div id="donation-methods-host" class="item-list"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer id="site-footer" class="site-footer"></footer>
+  <script type="module" src="../js/app.js"></script>
+</body>
+</html>

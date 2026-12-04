@@ -1,0 +1,959 @@
+{
+  "stats": {
+    "total": 1400,
+    "completed": 446,
+    "inDevelopment": 0,
+    "planned": 954,
+    "pending": 954,
+    "completionPercent": 31.9,
+    "sectorsCount": 40,
+    "subcategoriesCount": 56,
+    "expansionSubcategoriesCount": 20
+  },
+  "sectors": [
+    {
+      "id": "calculators",
+      "name": "Calculators",
+      "description": "Fast math, percentages, exact age, date differences, and discounts.",
+      "icon": "Calculator",
+      "group": "Core",
+      "publicCount": 5,
+      "totalCount": 26,
+      "subcategories": [
+        {
+          "id": "core-calculators",
+          "sectorId": "calculators",
+          "name": "Core Calculators",
+          "icon": "Calculator",
+          "isExpansion": false,
+          "publicCount": 5,
+          "totalCount": 26
+        }
+      ]
+    },
+    {
+      "id": "finance",
+      "name": "Finance & Money",
+      "description": "Loan EMI, GST tax, salary breakdown, savings growth, and tips.",
+      "icon": "Wallet",
+      "group": "Core",
+      "publicCount": 5,
+      "totalCount": 26,
+      "subcategories": [
+        {
+          "id": "core-finance",
+          "sectorId": "finance",
+          "name": "Core Finance",
+          "icon": "Wallet",
+          "isExpansion": false,
+          "publicCount": 5,
+          "totalCount": 26
+        }
+      ]
+    },
+    {
+      "id": "text",
+      "name": "Text & Writing",
+      "description": "Word & character counters, case converter, and text cleanup.",
+      "icon": "FileText",
+      "group": "Core",
+      "publicCount": 19,
+      "totalCount": 40,
+      "subcategories": [
+        {
+          "id": "core-text",
+          "sectorId": "text",
+          "name": "Core Text Utilities",
+          "icon": "FileText",
+          "isExpansion": false,
+          "publicCount": 5,
+          "totalCount": 26
+        },
+        {
+          "id": "text-content",
+          "sectorId": "text",
+          "name": "Text & Content",
+          "icon": "Type",
+          "isExpansion": false,
+          "publicCount": 14,
+          "totalCount": 14
+        }
+      ]
+    },
+    {
+      "id": "generators",
+      "name": "QR & Generators",
+      "description": "QR codes, cryptographic passwords, UUIDs, and random numbers.",
+      "icon": "QrCode",
+      "group": "Core",
+      "publicCount": 4,
+      "totalCount": 25,
+      "subcategories": [
+        {
+          "id": "core-generators",
+          "sectorId": "generators",
+          "name": "Core Generators",
+          "icon": "QrCode",
+          "isExpansion": false,
+          "publicCount": 4,
+          "totalCount": 25
+        }
+      ]
+    },
+    {
+      "id": "developer",
+      "name": "Developer Tools",
+      "description": "JSON formatter, Base64, URL encoding, timestamps, and Regex.",
+      "icon": "Braces",
+      "group": "Core",
+      "publicCount": 20,
+      "totalCount": 41,
+      "subcategories": [
+        {
+          "id": "core-developer",
+          "sectorId": "developer",
+          "name": "Core Developer Tools",
+          "icon": "Braces",
+          "isExpansion": false,
+          "publicCount": 5,
+          "totalCount": 26
+        },
+        {
+          "id": "developer-data",
+          "sectorId": "developer",
+          "name": "Developer & Data",
+          "icon": "Code2",
+          "isExpansion": false,
+          "publicCount": 15,
+          "totalCount": 15
+        }
+      ]
+    },
+    {
+      "id": "conversion",
+      "name": "Travel & Conversion",
+      "description": "Fuel cost, distance, weight, temperature, and length converters.",
+      "icon": "Scale",
+      "group": "Core",
+      "publicCount": 19,
+      "totalCount": 40,
+      "subcategories": [
+        {
+          "id": "core-conversion",
+          "sectorId": "conversion",
+          "name": "Core Converters",
+          "icon": "Scale",
+          "isExpansion": false,
+          "publicCount": 5,
+          "totalCount": 26
+        },
+        {
+          "id": "file-conversion",
+          "sectorId": "conversion",
+          "name": "File Conversion",
+          "icon": "ArrowLeftRight",
+          "isExpansion": false,
+          "publicCount": 14,
+          "totalCount": 14
+        }
+      ]
+    },
+    {
+      "id": "productivity",
+      "name": "Productivity",
+      "description": "To-do list, Pomodoro timer, stopwatch, countdown, and notes.",
+      "icon": "CheckSquare",
+      "group": "Core",
+      "publicCount": 5,
+      "totalCount": 26,
+      "subcategories": [
+        {
+          "id": "core-productivity",
+          "sectorId": "productivity",
+          "name": "Core Productivity",
+          "icon": "CheckSquare",
+          "isExpansion": false,
+          "publicCount": 5,
+          "totalCount": 26
+        }
+      ]
+    },
+    {
+      "id": "personal-daily-life",
+      "name": "Personal Daily Life",
+      "description": "Habits, sleep cycles, routines, hydration, commute, and daily planning.",
+      "icon": "Sun",
+      "group": "Everyday Life",
+      "publicCount": 10,
+      "totalCount": 31,
+      "subcategories": [
+        {
+          "id": "personal-daily-life",
+          "sectorId": "personal-daily-life",
+          "name": "Personal Daily Life",
+          "icon": "Sun",
+          "isExpansion": true,
+          "publicCount": 10,
+          "totalCount": 31
+        }
+      ]
+    },
+    {
+      "id": "home-management",
+      "name": "Home Management",
+      "description": "Electricity, room area, paint, AC sizing, tanks, and moving estimators.",
+      "icon": "Home",
+      "group": "Everyday Life",
+      "publicCount": 10,
+      "totalCount": 31,
+      "subcategories": [
+        {
+          "id": "home-management",
+          "sectorId": "home-management",
+          "name": "Home Management",
+          "icon": "Home",
+          "isExpansion": true,
+          "publicCount": 10,
+          "totalCount": 31
+        }
+      ]
+    },
+    {
+      "id": "kitchen-food",
+      "name": "Kitchen & Food",
+      "description": "Recipe scaling, baking conversions, brew ratios, macros, and meal prep.",
+      "icon": "Utensils",
+      "group": "Everyday Life",
+      "publicCount": 10,
+      "totalCount": 31,
+      "subcategories": [
+        {
+          "id": "kitchen-food",
+          "sectorId": "kitchen-food",
+          "name": "Kitchen & Food",
+          "icon": "Utensils",
+          "isExpansion": true,
+          "publicCount": 10,
+          "totalCount": 31
+        }
+      ]
+    },
+    {
+      "id": "shopping",
+      "name": "Shopping",
+      "description": "Bulk value, coupon stacking, cost-per-wear, subscriptions, and tax splits.",
+      "icon": "ShoppingBag",
+      "group": "Everyday Life",
+      "publicCount": 10,
+      "totalCount": 31,
+      "subcategories": [
+        {
+          "id": "shopping",
+          "sectorId": "shopping",
+          "name": "Shopping",
+          "icon": "ShoppingBag",
+          "isExpansion": true,
+          "publicCount": 10,
+          "totalCount": 31
+        }
+      ]
+    },
+    {
+      "id": "personal-finance",
+      "name": "Personal Finance",
+      "description": "Emergency fund, debt payoff, FIRE, inflation, net worth, and 50/30/20 budgets.",
+      "icon": "PiggyBank",
+      "group": "Everyday Life",
+      "publicCount": 10,
+      "totalCount": 31,
+      "subcategories": [
+        {
+          "id": "personal-finance",
+          "sectorId": "personal-finance",
+          "name": "Personal Finance",
+          "icon": "PiggyBank",
+          "isExpansion": true,
+          "publicCount": 10,
+          "totalCount": 31
+        }
+      ]
+    },
+    {
+      "id": "office-productivity",
+      "name": "Office & Productivity",
+      "description": "Meeting cost, timesheets, SLA uptime, PERT estimates, and timezones.",
+      "icon": "Briefcase",
+      "group": "Everyday Life",
+      "publicCount": 24,
+      "totalCount": 45,
+      "subcategories": [
+        {
+          "id": "office-productivity",
+          "sectorId": "office-productivity",
+          "name": "Office & Productivity",
+          "icon": "Briefcase",
+          "isExpansion": true,
+          "publicCount": 10,
+          "totalCount": 31
+        },
+        {
+          "id": "spreadsheet-office",
+          "sectorId": "office-productivity",
+          "name": "Spreadsheet & Office",
+          "icon": "Table",
+          "isExpansion": false,
+          "publicCount": 14,
+          "totalCount": 14
+        }
+      ]
+    },
+    {
+      "id": "education",
+      "name": "Education",
+      "description": "GPA/CGPA, target grades, attendance, study schedules, and citations.",
+      "icon": "GraduationCap",
+      "group": "Everyday Life",
+      "publicCount": 22,
+      "totalCount": 43,
+      "subcategories": [
+        {
+          "id": "education",
+          "sectorId": "education",
+          "name": "Education",
+          "icon": "GraduationCap",
+          "isExpansion": true,
+          "publicCount": 10,
+          "totalCount": 31
+        },
+        {
+          "id": "education-research",
+          "sectorId": "education",
+          "name": "Education & Research",
+          "icon": "FlaskConical",
+          "isExpansion": false,
+          "publicCount": 12,
+          "totalCount": 12
+        }
+      ]
+    },
+    {
+      "id": "travel-tourism",
+      "name": "Travel & Tourism",
+      "description": "Trip splitting, flight times, baggage, FX fees, visas, and itineraries.",
+      "icon": "Plane",
+      "group": "Everyday Life",
+      "publicCount": 10,
+      "totalCount": 31,
+      "subcategories": [
+        {
+          "id": "travel-tourism",
+          "sectorId": "travel-tourism",
+          "name": "Travel & Tourism",
+          "icon": "Plane",
+          "isExpansion": true,
+          "publicCount": 10,
+          "totalCount": 31
+        }
+      ]
+    },
+    {
+      "id": "vehicle-transport",
+      "name": "Vehicle & Transport",
+      "description": "EV charging, EV vs petrol, tire size, depreciation, and fuel economy.",
+      "icon": "Car",
+      "group": "Everyday Life",
+      "publicCount": 10,
+      "totalCount": 31,
+      "subcategories": [
+        {
+          "id": "vehicle-transport",
+          "sectorId": "vehicle-transport",
+          "name": "Vehicle & Transport",
+          "icon": "Car",
+          "isExpansion": true,
+          "publicCount": 10,
+          "totalCount": 31
+        }
+      ]
+    },
+    {
+      "id": "health-wellness",
+      "name": "Health & Wellness",
+      "description": "BMI, TDEE, body fat, sleep targets, caffeine clearance, and breathing.",
+      "icon": "HeartPulse",
+      "group": "Everyday Life",
+      "publicCount": 10,
+      "totalCount": 31,
+      "subcategories": [
+        {
+          "id": "health-wellness",
+          "sectorId": "health-wellness",
+          "name": "Health & Wellness",
+          "icon": "HeartPulse",
+          "isExpansion": true,
+          "publicCount": 10,
+          "totalCount": 31
+        }
+      ]
+    },
+    {
+      "id": "fitness-sports",
+      "name": "Fitness & Sports",
+      "description": "Running pace, 1RM strength, HR zones, cycling watts/kg, and VO2 max.",
+      "icon": "Dumbbell",
+      "group": "Everyday Life",
+      "publicCount": 10,
+      "totalCount": 31,
+      "subcategories": [
+        {
+          "id": "fitness-sports",
+          "sectorId": "fitness-sports",
+          "name": "Fitness & Sports",
+          "icon": "Dumbbell",
+          "isExpansion": true,
+          "publicCount": 10,
+          "totalCount": 31
+        }
+      ]
+    },
+    {
+      "id": "family-children",
+      "name": "Family & Children",
+      "description": "Baby feeding, diaper budget, height predictor, chores, and school lists.",
+      "icon": "Users",
+      "group": "Everyday Life",
+      "publicCount": 10,
+      "totalCount": 31,
+      "subcategories": [
+        {
+          "id": "family-children",
+          "sectorId": "family-children",
+          "name": "Family & Children",
+          "icon": "Users",
+          "isExpansion": true,
+          "publicCount": 10,
+          "totalCount": 31
+        }
+      ]
+    },
+    {
+      "id": "events-celebrations",
+      "name": "Events & Celebrations",
+      "description": "Event budgets, seating, RSVPs, cake tiers, Secret Santa, and timelines.",
+      "icon": "PartyPopper",
+      "group": "Everyday Life",
+      "publicCount": 10,
+      "totalCount": 31,
+      "subcategories": [
+        {
+          "id": "events-celebrations",
+          "sectorId": "events-celebrations",
+          "name": "Events & Celebrations",
+          "icon": "PartyPopper",
+          "isExpansion": true,
+          "publicCount": 10,
+          "totalCount": 31
+        }
+      ]
+    },
+    {
+      "id": "communication-writing",
+      "name": "Communication & Writing",
+      "description": "SEO slugs, speech timing, email checks, Morse, NATO, and Lorem Ipsum.",
+      "icon": "MessageSquare",
+      "group": "Everyday Life",
+      "publicCount": 37,
+      "totalCount": 58,
+      "subcategories": [
+        {
+          "id": "communication-writing",
+          "sectorId": "communication-writing",
+          "name": "Communication & Writing",
+          "icon": "MessageSquare",
+          "isExpansion": true,
+          "publicCount": 10,
+          "totalCount": 31
+        },
+        {
+          "id": "doc-writing",
+          "sectorId": "communication-writing",
+          "name": "Documentation & Writing",
+          "icon": "FileText",
+          "isExpansion": false,
+          "publicCount": 15,
+          "totalCount": 15
+        },
+        {
+          "id": "email-communication",
+          "sectorId": "communication-writing",
+          "name": "Email & Communication",
+          "icon": "Mail",
+          "isExpansion": false,
+          "publicCount": 12,
+          "totalCount": 12
+        }
+      ]
+    },
+    {
+      "id": "digital-technology",
+      "name": "Digital & Technology",
+      "description": "Download time, storage units, PPI, colors, CIDR, chmod, cron, and CSV.",
+      "icon": "Cpu",
+      "group": "Everyday Life",
+      "publicCount": 22,
+      "totalCount": 43,
+      "subcategories": [
+        {
+          "id": "digital-technology",
+          "sectorId": "digital-technology",
+          "name": "Digital & Technology",
+          "icon": "Cpu",
+          "isExpansion": true,
+          "publicCount": 10,
+          "totalCount": 31
+        },
+        {
+          "id": "file-management",
+          "sectorId": "digital-technology",
+          "name": "File Management",
+          "icon": "FolderOpen",
+          "isExpansion": false,
+          "publicCount": 12,
+          "totalCount": 12
+        }
+      ]
+    },
+    {
+      "id": "security-privacy",
+      "name": "Security & Privacy",
+      "description": "SHA-256, Diceware passphrases, JWT decode, SRI, HMAC, PII redaction, CSP.",
+      "icon": "ShieldCheck",
+      "group": "Everyday Life",
+      "publicCount": 10,
+      "totalCount": 31,
+      "subcategories": [
+        {
+          "id": "security-privacy",
+          "sectorId": "security-privacy",
+          "name": "Security & Privacy",
+          "icon": "ShieldCheck",
+          "isExpansion": true,
+          "publicCount": 10,
+          "totalCount": 31
+        }
+      ]
+    },
+    {
+      "id": "environment-sustainability",
+      "name": "Environment & Sustainability",
+      "description": "Carbon footprint, water usage, LED & solar offsets, compost, rainwater.",
+      "icon": "Leaf",
+      "group": "Everyday Life",
+      "publicCount": 10,
+      "totalCount": 31,
+      "subcategories": [
+        {
+          "id": "environment-sustainability",
+          "sectorId": "environment-sustainability",
+          "name": "Environment & Sustainability",
+          "icon": "Leaf",
+          "isExpansion": true,
+          "publicCount": 10,
+          "totalCount": 31
+        }
+      ]
+    },
+    {
+      "id": "small-business-retail",
+      "name": "Small Business & Retail",
+      "description": "Margins, break-even, EAN-13, reorder point, invoices, LTV/CAC, and till.",
+      "icon": "Store",
+      "group": "Everyday Life",
+      "publicCount": 50,
+      "totalCount": 71,
+      "subcategories": [
+        {
+          "id": "small-business-retail",
+          "sectorId": "small-business-retail",
+          "name": "Small Business & Retail",
+          "icon": "Store",
+          "isExpansion": true,
+          "publicCount": 10,
+          "totalCount": 31
+        },
+        {
+          "id": "document-generators",
+          "sectorId": "small-business-retail",
+          "name": "Document & Business Generators",
+          "icon": "FileSpreadsheet",
+          "isExpansion": false,
+          "publicCount": 12,
+          "totalCount": 12
+        },
+        {
+          "id": "pdf-tools",
+          "sectorId": "small-business-retail",
+          "name": "PDF Tools",
+          "icon": "FileSpreadsheet",
+          "isExpansion": false,
+          "publicCount": 14,
+          "totalCount": 14
+        },
+        {
+          "id": "business-documentation",
+          "sectorId": "small-business-retail",
+          "name": "Business Documentation",
+          "icon": "Briefcase",
+          "isExpansion": false,
+          "publicCount": 14,
+          "totalCount": 14
+        }
+      ]
+    },
+    {
+      "id": "agriculture-farming",
+      "name": "Agriculture & Farming",
+      "description": "Seed rates, NPK ratios, crop yields, irrigation, land units, and rations.",
+      "icon": "Sprout",
+      "group": "Everyday Life",
+      "publicCount": 10,
+      "totalCount": 31,
+      "subcategories": [
+        {
+          "id": "agriculture-farming",
+          "sectorId": "agriculture-farming",
+          "name": "Agriculture & Farming",
+          "icon": "Sprout",
+          "isExpansion": true,
+          "publicCount": 10,
+          "totalCount": 31
+        }
+      ]
+    },
+    {
+      "id": "construction-maintenance",
+      "name": "Construction & Maintenance",
+      "description": "Concrete bags, tile boxes, bricks, stairs, roof pitch, lumber, and wiring.",
+      "icon": "Hammer",
+      "group": "Everyday Life",
+      "publicCount": 10,
+      "totalCount": 31,
+      "subcategories": [
+        {
+          "id": "construction-maintenance",
+          "sectorId": "construction-maintenance",
+          "name": "Construction & Maintenance",
+          "icon": "Hammer",
+          "isExpansion": true,
+          "publicCount": 10,
+          "totalCount": 31
+        }
+      ]
+    },
+    {
+      "id": "real-estate-property",
+      "name": "Real Estate & Property",
+      "description": "Property valuation, stamp duty, cap rate, and HOA calculators.",
+      "icon": "Building2",
+      "group": "Specialized",
+      "publicCount": 0,
+      "totalCount": 31,
+      "subcategories": [
+        {
+          "id": "real-estate-analytics",
+          "sectorId": "real-estate-property",
+          "name": "Property & Mortgage",
+          "icon": "Building2",
+          "isExpansion": false,
+          "publicCount": 0,
+          "totalCount": 31
+        }
+      ]
+    },
+    {
+      "id": "legal-compliance",
+      "name": "Legal & Compliance",
+      "description": "Contract date calculators, statutory notice timers, and compliance helpers.",
+      "icon": "Scale",
+      "group": "Specialized",
+      "publicCount": 0,
+      "totalCount": 31,
+      "subcategories": [
+        {
+          "id": "legal-timers",
+          "sectorId": "legal-compliance",
+          "name": "Legal & Compliance",
+          "icon": "Scale",
+          "isExpansion": false,
+          "publicCount": 0,
+          "totalCount": 31
+        }
+      ]
+    },
+    {
+      "id": "marketing-seo",
+      "name": "Marketing & SEO",
+      "description": "ROAS, CTR, SERP snippet preview, UTM governance, and funnel calculators.",
+      "icon": "TrendingUp",
+      "group": "Specialized",
+      "publicCount": 14,
+      "totalCount": 45,
+      "subcategories": [
+        {
+          "id": "web-internet",
+          "sectorId": "marketing-seo",
+          "name": "Web & Internet",
+          "icon": "Globe",
+          "isExpansion": false,
+          "publicCount": 14,
+          "totalCount": 45
+        },
+        {
+          "id": "marketing-metrics",
+          "sectorId": "marketing-seo",
+          "name": "Marketing & SEO",
+          "icon": "TrendingUp",
+          "isExpansion": false,
+          "publicCount": 0,
+          "totalCount": 0
+        }
+      ]
+    },
+    {
+      "id": "ecommerce-operations",
+      "name": "E-Commerce Operations",
+      "description": "Marketplace fee calculators, return-rate impact, and bundle pricing.",
+      "icon": "Package",
+      "group": "Specialized",
+      "publicCount": 0,
+      "totalCount": 31,
+      "subcategories": [
+        {
+          "id": "ecommerce-pricing",
+          "sectorId": "ecommerce-operations",
+          "name": "E-Commerce Pricing",
+          "icon": "Package",
+          "isExpansion": false,
+          "publicCount": 0,
+          "totalCount": 31
+        }
+      ]
+    },
+    {
+      "id": "design-color",
+      "name": "Design & Color",
+      "description": "Typography scales, grid calculators, contrast palettes, and SVG helpers.",
+      "icon": "Palette",
+      "group": "Specialized",
+      "publicCount": 26,
+      "totalCount": 57,
+      "subcategories": [
+        {
+          "id": "image-tools",
+          "sectorId": "design-color",
+          "name": "Image Tools",
+          "icon": "Image",
+          "isExpansion": false,
+          "publicCount": 14,
+          "totalCount": 45
+        },
+        {
+          "id": "design-branding",
+          "sectorId": "design-color",
+          "name": "Design & Branding",
+          "icon": "Palette",
+          "isExpansion": false,
+          "publicCount": 12,
+          "totalCount": 12
+        },
+        {
+          "id": "design-systems",
+          "sectorId": "design-color",
+          "name": "Design & Typography",
+          "icon": "Palette",
+          "isExpansion": false,
+          "publicCount": 0,
+          "totalCount": 0
+        }
+      ]
+    },
+    {
+      "id": "media-audio-video",
+      "name": "Media, Audio & Video",
+      "description": "Bitrate calculators, frame-rate converters, and storage estimators.",
+      "icon": "Film",
+      "group": "Specialized",
+      "publicCount": 12,
+      "totalCount": 43,
+      "subcategories": [
+        {
+          "id": "audio-video",
+          "sectorId": "media-audio-video",
+          "name": "Audio & Video",
+          "icon": "Film",
+          "isExpansion": false,
+          "publicCount": 12,
+          "totalCount": 43
+        },
+        {
+          "id": "media-encoding",
+          "sectorId": "media-audio-video",
+          "name": "Audio & Video",
+          "icon": "Film",
+          "isExpansion": false,
+          "publicCount": 0,
+          "totalCount": 0
+        }
+      ]
+    },
+    {
+      "id": "data-analytics",
+      "name": "Data & Analytics",
+      "description": "Sample size, A/B significance, standard deviation, and percentile solvers.",
+      "icon": "BarChart3",
+      "group": "Specialized",
+      "publicCount": 12,
+      "totalCount": 43,
+      "subcategories": [
+        {
+          "id": "forms-collection",
+          "sectorId": "data-analytics",
+          "name": "Forms & Data Collection",
+          "icon": "ClipboardCheck",
+          "isExpansion": false,
+          "publicCount": 12,
+          "totalCount": 43
+        },
+        {
+          "id": "statistics-testing",
+          "sectorId": "data-analytics",
+          "name": "Statistics & Testing",
+          "icon": "BarChart3",
+          "isExpansion": false,
+          "publicCount": 0,
+          "totalCount": 0
+        }
+      ]
+    },
+    {
+      "id": "science-engineering",
+      "name": "Science & Engineering",
+      "description": "Ohm law, molarity, kinematics, pressure, and thermodynamics tools.",
+      "icon": "Atom",
+      "group": "Specialized",
+      "publicCount": 0,
+      "totalCount": 31,
+      "subcategories": [
+        {
+          "id": "physics-chemistry",
+          "sectorId": "science-engineering",
+          "name": "Physics & Engineering",
+          "icon": "Atom",
+          "isExpansion": false,
+          "publicCount": 0,
+          "totalCount": 31
+        }
+      ]
+    },
+    {
+      "id": "hr-recruiting",
+      "name": "HR & Recruiting",
+      "description": "Offer comparison, attrition rate, PTO accrual, and interview rubrics.",
+      "icon": "UserCheck",
+      "group": "Specialized",
+      "publicCount": 0,
+      "totalCount": 31,
+      "subcategories": [
+        {
+          "id": "people-operations",
+          "sectorId": "hr-recruiting",
+          "name": "People Operations",
+          "icon": "UserCheck",
+          "isExpansion": false,
+          "publicCount": 0,
+          "totalCount": 31
+        }
+      ]
+    },
+    {
+      "id": "logistics-supply-chain",
+      "name": "Logistics & Supply Chain",
+      "description": "Pallet loading, container CBM, lead-time variability, and freight rates.",
+      "icon": "Truck",
+      "group": "Specialized",
+      "publicCount": 0,
+      "totalCount": 30,
+      "subcategories": [
+        {
+          "id": "freight-routing",
+          "sectorId": "logistics-supply-chain",
+          "name": "Freight & Warehousing",
+          "icon": "Truck",
+          "isExpansion": false,
+          "publicCount": 0,
+          "totalCount": 30
+        }
+      ]
+    },
+    {
+      "id": "freelance-consulting",
+      "name": "Freelance & Consulting",
+      "description": "Retainer pricing, scope buffer, billable utilization, and tax reserve.",
+      "icon": "Laptop",
+      "group": "Specialized",
+      "publicCount": 0,
+      "totalCount": 30,
+      "subcategories": [
+        {
+          "id": "consulting-billing",
+          "sectorId": "freelance-consulting",
+          "name": "Consulting & Billing",
+          "icon": "Laptop",
+          "isExpansion": false,
+          "publicCount": 0,
+          "totalCount": 30
+        }
+      ]
+    },
+    {
+      "id": "nonprofit-community",
+      "name": "Nonprofit & Community",
+      "description": "Fundraising goal trackers, volunteer shift planners, and grant allocators.",
+      "icon": "HeartHandshake",
+      "group": "Specialized",
+      "publicCount": 0,
+      "totalCount": 30,
+      "subcategories": [
+        {
+          "id": "community-programs",
+          "sectorId": "nonprofit-community",
+          "name": "Community Programs",
+          "icon": "HeartHandshake",
+          "isExpansion": false,
+          "publicCount": 0,
+          "totalCount": 30
+        }
+      ]
+    },
+    {
+      "id": "hobbies-crafts",
+      "name": "Hobbies & Crafts",
+      "description": "Yarn yardage, 3D print filament cost, aquarium volume, and photo exposure.",
+      "icon": "Scissors",
+      "group": "Specialized",
+      "publicCount": 0,
+      "totalCount": 18,
+      "subcategories": [
+        {
+          "id": "maker-crafts",
+          "sectorId": "hobbies-crafts",
+          "name": "Maker & Crafts",
+          "icon": "Scissors",
+          "isExpansion": false,
+          "publicCount": 0,
+          "totalCount": 18
+        }
+      ]
+    }
+  ]
+}

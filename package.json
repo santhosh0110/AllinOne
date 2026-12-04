@@ -1,0 +1,28 @@
+{
+  "name": "everydaykit",
+  "version": "1.0.0",
+  "description": "EverydayKit — Free, privacy-first, all-in-one online utility platform.",
+  "type": "module",
+  "scripts": {
+    "test": "node --test tests/unit/*.test.js tests/unit/expansion/*.test.js tests/integration/*.test.js",
+    "test:unit": "node --test tests/unit/*.test.js tests/unit/expansion/*.test.js",
+    "test:integration": "node --test tests/integration/*.test.js",
+    "vendor:sync": "node scripts/sync-vendor.mjs",
+    "manifests:build": "node scripts/build-manifests.mjs",
+    "pages:build": "node scripts/generate-tool-pages.mjs"
+  },
+  "devDependencies": {
+    "@fontsource/inter": "^5.3.0",
+    "@fontsource/jetbrains-mono": "^5.3.0",
+    "@fontsource/plus-jakarta-sans": "^5.3.0",
+    "esbuild": "^0.28.2",
+    "gsap": "^3.12.7",
+    "js-yaml": "^5.5.0",
+    "jszip": "^3.10.2",
+    "lucide": "^0.469.0",
+    "pdf-lib": "^1.17.1",
+    "pdfjs-dist": "^5.4.624",
+    "qrcode": "^1.5.4",
+    "three": "^0.170.0"
+  }
+}

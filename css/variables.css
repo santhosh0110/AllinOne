@@ -1,0 +1,91 @@
+/* EverydayKit Design Tokens — Futuristic Productivity Workspace */
+@import url('./fonts.css');
+
+:root {
+  /* Core Brand & Workspace Palette */
+  --color-primary: #8B72F8;
+  --color-primary-hover: #9C86FA;
+  --color-primary-ink: #6D51F2;
+  --color-primary-soft: rgba(139, 114, 248, 0.14);
+
+  --color-accent: #53D6C5;
+  --color-accent-ink: #0F8F80;
+  --color-accent-soft: rgba(83, 214, 197, 0.14);
+
+  --color-highlight: #F5B95F;
+  --color-highlight-ink: #A66509;
+  --color-highlight-soft: rgba(245, 185, 95, 0.16);
+
+  --color-danger: #F16F88;
+  --color-danger-ink: #C93A57;
+  --color-danger-soft: rgba(241, 111, 136, 0.15);
+
+  /* Semantic Aliases */
+  --color-secondary: #53D6C5;
+  --color-secondary-soft: rgba(83, 214, 197, 0.14);
+  --color-success: #53D6C5;
+  --color-success-soft: rgba(83, 214, 197, 0.14);
+  --color-warning: #F5B95F;
+  --color-warning-soft: rgba(245, 185, 95, 0.15);
+  --color-error: #F16F88;
+  --color-error-soft: rgba(241, 111, 136, 0.15);
+  --color-info: #8B72F8;
+  --color-info-soft: rgba(139, 114, 248, 0.14);
+
+  /* Selective Accent Gradients Only */
+  --gradient-brand: linear-gradient(135deg, #8B72F8 0%, #53D6C5 100%);
+  --gradient-brand-soft: linear-gradient(135deg, rgba(139, 114, 248, 0.12) 0%, rgba(83, 214, 197, 0.08) 100%);
+  --gradient-hero-glow: radial-gradient(ellipse 68% 46% at 50% -6%, rgba(139, 114, 248, 0.14), transparent 72%);
+
+  /* Typography */
+  --font-heading: 'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-sans: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  /* Crisp Non-Oversized Scale */
+  --text-xs: 0.75rem;
+  --text-sm: 0.875rem;
+  --text-base: 0.9375rem;
+  --text-lg: 1.0625rem;
+  --text-xl: clamp(1.1875rem, 1.1rem + 0.35vw, 1.375rem);
+  --text-2xl: clamp(1.375rem, 1.2rem + 0.7vw, 1.75rem);
+  --text-hero: clamp(2rem, 1.45rem + 2vw, 3rem);
+
+  /* Strict 8px Grid Spacing Scale */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 16px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+  --space-16: 64px;
+  --space-20: 80px;
+
+  /* 14-18px Card & Container Radii */
+  --radius-xs: 8px;
+  --radius-sm: 10px;
+  --radius-md: 14px;
+  --radius-lg: 16px;
+  --radius-xl: 18px;
+  --radius-pill: 9999px;
+
+  /* Layout */
+  --container-max: 1680px;
+  --header-height: 60px;
+
+  /* Motion */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --duration-fast: 140ms;
+  --duration-base: 220ms;
+  --duration-slow: 360ms;
+
+  /* Z-index layers */
+  --z-base: 1;
+  --z-header: 50;
+  --z-drawer: 80;
+  --z-modal: 100;
+  --z-toast: 120;
+}

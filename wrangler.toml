@@ -1,0 +1,10 @@
+# EverydayKit 2.0 — Cloudflare Pages & Workers Configuration
+# Replace placeholder database_id and Access variables in Cloudflare Dashboard or local .dev.vars.
+name = "everydaykit"
+pages_build_output_dir = "."
+compatibility_date = "2026-12-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "everydaykit-db"
+database_id = "YOUR_D1_DATABASE_ID"

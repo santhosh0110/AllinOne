@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "include": [
+    "/api/*",
+    "/owner/*"
+  ],
+  "exclude": [
+    "/assets/*",
+    "/css/*",
+    "/js/*",
+    "/pages/*",
+    "/tools/*",
+    "/index.html",
+    "/404.html"
+  ]
+}

@@ -1,0 +1,86 @@
+/* Mobile-First Responsive Breakpoints (Full-Width Layout: 320px -> 1680px+) */
+
+/* Small phones >= 480px */
+@media (min-width: 480px) {
+  .grid-2 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* Tablets >= 768px */
+@media (min-width: 768px) {
+  .section {
+    padding-block: var(--space-10);
+  }
+
+  .kbd-hint {
+    display: inline-flex;
+  }
+
+  .grid-3,
+  .grid-4 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .footer-grid {
+    grid-template-columns: 1.4fr repeat(3, 1fr);
+  }
+}
+
+/* Large Tablets / Laptops >= 960px */
+@media (min-width: 960px) {
+  .grid-3 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+/* Desktop Horizontal Navbar >= 1180px (9 Primary Items fit cleanly) */
+@media (min-width: 1024px) {
+  .section {
+    padding-block: var(--space-10);
+  }
+
+  .grid-4 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1200px) {
+  .nav-desktop {
+    display: flex;
+  }
+
+  .mobile-menu-btn {
+    display: none;
+  }
+
+  .nav-link {
+    padding: 5px 6px;
+    font-size: 0.75rem;
+    gap: 3px;
+  }
+}
+
+/* Wide Desktop Full-Width >= 1360px */
+@media (min-width: 1360px) {
+  .nav-link {
+    padding: 5px 7px;
+    font-size: 0.78rem;
+    gap: 4px;
+  }
+
+  .grid-4 {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1580px) {
+  .header-search-label {
+    display: inline-flex;
+  }
+
+  .nav-link {
+    padding: 6px 10px;
+    font-size: 0.8125rem;
+  }
+}

@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en" data-root="..">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Calculators for Everything — 16 Categories | EverydayKit</title>
+  <meta name="description" content="Smart calculators for your everyday life, work and business across 16 organized categories: Finance, Business, Math, Health & Fitness, Construction, Electrical, Vehicle, and more.">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self';">
+  <link rel="canonical" href="https://everydaykit.example/pages/calculators.html">
+  <link rel="manifest" href="../manifest.webmanifest">
+  <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+  <meta name="theme-color" content="#8B72F8">
+  <script src="../js/theme-init.js"></script>
+  <link rel="stylesheet" href="../css/variables.css">
+  <link rel="stylesheet" href="../css/reset.css">
+  <link rel="stylesheet" href="../css/themes.css">
+  <link rel="stylesheet" href="../css/layout.css">
+  <link rel="stylesheet" href="../css/components.css">
+  <link rel="stylesheet" href="../css/animations.css">
+  <link rel="stylesheet" href="../css/responsive.css">
+  <link rel="stylesheet" href="../css/pages/home.css">
+  <link rel="stylesheet" href="../css/pages/info.css">
+</head>
+<body data-page="calculators">
+  <a href="#main-content" class="skip-link">Skip to main content</a>
+  <header id="site-header" class="site-header"></header>
+
+  <main id="main-content">
+    <section class="page-hero">
+      <div class="container">
+        <span class="badge"><span class="mono-num">16</span> Calculator Categories · Zero Login</span>
+        <h1 class="page-title mt-3">Calculators for Everything</h1>
+        <p class="page-lead">Smart calculators for your everyday life, work and business.</p>
+      </div>
+    </section>
+
+    <!-- Calculator Search & Category Filter Grid -->
+    <section id="calc-directory" class="section" aria-labelledby="calc-search-heading">
+      <div class="container">
+        <div class="home-search-panel">
+          <label for="calc-search-input" class="sr-only">Search calculators</label>
+          <div class="home-search-input-wrap">
+            <input id="calc-search-input" type="search" class="home-search-input"
+              placeholder="Search calculators by name, formula, or topic (e.g. EMI, BMI, concrete, voltage drop, GPA)..."
+              autocomplete="off">
+            <kbd class="kbd-hint">/</kbd>
+          </div>
+          <div id="calc-category-chips" class="category-filter-row" role="group" aria-label="Filter by calculator category"></div>
+          <p id="calc-results-count" class="form-hint mt-3" aria-live="polite"></p>
+        </div>
+
+        <div id="calc-tools-grid" class="grid grid-4 mt-6"></div>
+      </div>
+    </section>
+
+    <!-- 16 Calculator Categories Explorer -->
+    <section class="section" aria-labelledby="calc-cats-heading">
+      <div class="container">
+        <div class="section-header">
+          <div>
+            <h2 id="calc-cats-heading" class="section-title">16 Calculator Categories</h2>
+            <p class="section-subtitle">Click any category card to filter its dedicated calculators above.</p>
+          </div>
+        </div>
+        <div id="calc-categories-grid" class="grid grid-4"></div>
+      </div>
+    </section>
+
+    <!-- Popular Calculators -->
+    <section class="section" aria-labelledby="calc-pop-heading">
+      <div class="container">
+        <div class="section-header">
+          <div>
+            <h2 id="calc-pop-heading" class="section-title">Popular Calculators</h2>
+            <p class="section-subtitle">Most frequently launched everyday calculation tools.</p>
+          </div>
+        </div>
+        <div id="calc-popular-grid" class="grid grid-4"></div>
+      </div>
+    </section>
+
+    <!-- Recently Used Calculators -->
+    <section id="calc-recent-used-section" class="section" aria-labelledby="calc-recent-used-heading" hidden>
+      <div class="container">
+        <div class="section-header">
+          <div>
+            <h2 id="calc-recent-used-heading" class="section-title">Recently Used Calculators</h2>
+            <p class="section-subtitle">Quickly resume recent calculations stored locally in your browser.</p>
+          </div>
+          <button id="calc-clear-recent-btn" type="button" class="btn btn-ghost btn-sm">Clear History</button>
+        </div>
+        <div id="calc-recent-used-grid" class="grid grid-4"></div>
+      </div>
+    </section>
+
+    <!-- Favorite Calculators -->
+    <section class="section" aria-labelledby="calc-favs-heading">
+      <div class="container">
+        <div class="section-header">
+          <div>
+            <h2 id="calc-favs-heading" class="section-title">Favorite Calculators</h2>
+            <p class="section-subtitle">Your starred calculators pinned in local browser storage.</p>
+          </div>
+          <a href="favorites.html" class="btn btn-secondary btn-sm">Manage All Favorites</a>
+        </div>
+        <div id="calc-favorites-grid" class="grid grid-4"></div>
+      </div>
+    </section>
+
+    <!-- Recently Added Calculators -->
+    <section class="section" aria-labelledby="calc-added-heading">
+      <div class="container">
+        <div class="section-header">
+          <div>
+            <h2 id="calc-added-heading" class="section-title">Recently Added Calculators</h2>
+            <p class="section-subtitle">Latest specialized domain calculators added to EverydayKit 2.0.</p>
+          </div>
+        </div>
+        <div id="calc-recent-added-grid" class="grid grid-4"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer id="site-footer" class="site-footer"></footer>
+  <script type="module" src="../js/app.js"></script>
+</body>
+</html>

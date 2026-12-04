@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en" data-root="..">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Contact &amp; Feedback — EverydayKit</title>
+  <meta name="description" content="Send feedback, report a bug, or suggest a new utility for EverydayKit without creating an account.">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self';">
+  <link rel="canonical" href="https://everydaykit.example/pages/contact.html">
+  <link rel="manifest" href="../manifest.webmanifest">
+  <script src="../js/theme-init.js"></script>
+  <link rel="stylesheet" href="../css/variables.css">
+  <link rel="stylesheet" href="../css/reset.css">
+  <link rel="stylesheet" href="../css/themes.css">
+  <link rel="stylesheet" href="../css/layout.css">
+  <link rel="stylesheet" href="../css/components.css">
+  <link rel="stylesheet" href="../css/responsive.css">
+  <link rel="stylesheet" href="../css/pages/info.css">
+</head>
+<body data-page="contact">
+  <a href="#main-content" class="skip-link">Skip to main content</a>
+  <header id="site-header" class="site-header"></header>
+
+  <main id="main-content">
+    <section class="page-hero">
+      <div class="container">
+        <span class="badge">Contact &amp; Feedback</span>
+        <h1 class="page-title mt-3">Get in Touch</h1>
+        <p class="page-lead">Spotted a bug, accessibility issue, or want to suggest a new everyday tool? Compose your message directly using your email client or copy it below.</p>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container grid grid-2">
+        <form id="contact-form" class="card prose-card" novalidate>
+          <h2>Compose Feedback</h2>
+          <div class="form-group">
+            <label for="contact-name" class="form-label">Your Name (Optional)</label>
+            <input id="contact-name" type="text" class="input" placeholder="Alex">
+          </div>
+          <div class="form-group">
+            <label for="contact-topic" class="form-label">Topic</label>
+            <select id="contact-topic" class="select">
+              <option value="Feedback">General Feedback</option>
+              <option value="Bug Report">Bug Report</option>
+              <option value="Tool Request">New Tool Suggestion</option>
+              <option value="Accessibility">Accessibility Improvement</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="contact-message" class="form-label">Message</label>
+            <textarea id="contact-message" class="textarea" placeholder="Describe your feedback or suggestion..." required></textarea>
+          </div>
+          <div id="contact-feedback-host"></div>
+          <div class="tool-action-bar">
+            <button type="submit" class="btn btn-primary">Open in Email Client</button>
+            <button id="contact-copy-btn" type="button" class="btn btn-secondary">Copy Message</button>
+          </div>
+        </form>
+
+        <article class="card prose-card">
+          <h2>Why No Server Form?</h2>
+          <p>Because EverydayKit has zero backend servers and zero third-party form trackers, we never store or transmit your messages through intermediary APIs.</p>
+          <p>Clicking <strong>Open in Email Client</strong> prepares a pre-filled <code>mailto:</code> draft in your own mail app, or you can copy the formatted message and send it manually to <code>hello@everydaykit.example</code> (update in <code>config/site-config.js</code> for your deployment).</p>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <footer id="site-footer" class="site-footer"></footer>
+  <script type="module" src="../js/app.js"></script>
+</body>
+</html>

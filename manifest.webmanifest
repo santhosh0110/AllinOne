@@ -1,0 +1,9 @@
+{
+  "name": "EverydayKit",
+  "short_name": "EverydayKit",
+  "description": "One website. Every useful tool. Absolutely free.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#111318",
+  "theme_color": "#8B72F8"
+}

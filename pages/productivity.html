@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en" data-root="..">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Productivity Workspace — Tasks, Habits, Timers &amp; Planning | EverydayKit</title>
+  <meta name="description" content="Browser-local productivity utilities: To-do lists, habit streak calculators, Pomodoro timers, checklists, notes, and meeting timezone planners.">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self';">
+  <link rel="canonical" href="https://everydaykit.example/pages/productivity.html">
+  <link rel="manifest" href="../manifest.webmanifest">
+  <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+  <meta name="theme-color" content="#8B72F8">
+  <script src="../js/theme-init.js"></script>
+  <link rel="stylesheet" href="../css/variables.css">
+  <link rel="stylesheet" href="../css/reset.css">
+  <link rel="stylesheet" href="../css/themes.css">
+  <link rel="stylesheet" href="../css/layout.css">
+  <link rel="stylesheet" href="../css/components.css">
+  <link rel="stylesheet" href="../css/animations.css">
+  <link rel="stylesheet" href="../css/responsive.css">
+  <link rel="stylesheet" href="../css/pages/home.css">
+  <link rel="stylesheet" href="../css/pages/info.css">
+</head>
+<body data-page="productivity">
+  <a href="#main-content" class="skip-link">Skip to main content</a>
+  <header id="site-header" class="site-header"></header>
+
+  <main id="main-content">
+    <section class="page-hero">
+      <div class="container">
+        <span class="badge">Tasks, Habits, Focus &amp; Schedules</span>
+        <h1 class="page-title mt-3">Productivity Tools</h1>
+        <p class="page-lead">Clean, private focus timers, task planners, habit trackers, checklists, and timezone/schedule coordination tools.</p>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container">
+        <div class="home-search-panel">
+          <label for="sec-search-input" class="sr-only">Filter productivity tools</label>
+          <div class="home-search-input-wrap">
+            <input id="sec-search-input" type="search" class="home-search-input" placeholder="Filter productivity tools..." autocomplete="off">
+          </div>
+          <div id="sec-group-chips" class="category-filter-row" role="group" aria-label="Filter productivity groups"></div>
+          <p id="sec-results-count" class="form-hint mt-3" aria-live="polite"></p>
+        </div>
+      </div>
+    </section>
+
+    <div id="sec-groups-host"></div>
+  </main>
+
+  <footer id="site-footer" class="site-footer"></footer>
+  <script type="module" src="../js/app.js"></script>
+</body>
+</html>

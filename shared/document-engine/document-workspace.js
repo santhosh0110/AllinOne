@@ -1,0 +1,241 @@
+import { mountToolShell, createErrorBanner, setErrorBanner } from '../../js/components/tool-shell.js';
+import { safeStorage } from '../../js/storage.js';
+import { el, clearEl, showToast } from '../../js/utils/dom.js';
+import { icon } from '../../js/utils/icons.js';
+import { generateDocumentNumber, incrementDocumentCounter } from './document-number.js';
+import { validateDocumentState } from './validation-engine.js';
+import { calculateDocumentTotals, calculateSalarySlip, amountToWords } from './calculation-engine.js';
+import { DOCUMENT_TEMPLATES, PAGE_SIZES, PAGE_ORIENTATIONS } from './template-engine.js';
+import { mountDynamicForm } from './form-engine.js';
+import { renderDocumentPreview, formatMoney } from './preview-engine.js';
+import { printOrSavePdf, exportDocumentJson, copyDocumentSummary } from './pdf-engine.js';
+
+function cloneDefaults(schema) {
+  const base = JSON.parse(JSON.stringify(schema.defaults || {}));
+  if (schema.numberPrefix && !base.documentNumber) {
+    base.documentNumber = generateDocumentNumber(schema.numberPrefix);
+  }
+  const today = new Date().toISOString().slice(0, 10);
+  for (const key of ['invoiceDate', 'issueDate', 'quotationDate', 'estimateDate', 'poDate', 'receiptDate', 'challanDate', 'voucherDate', 'proposalDate']) {
+    if (key in base && !base[key]) base[key] = today;
+  }
+  return base;
+}
+
+export function mountDocumentGenerator(toolId, schema) {
+  const tool = mountToolShell(toolId, {
+    exampleText: schema.exampleText || '',
+    steps: schema.steps || [
+      'Fill in business/issuer, party, and document details on the left panel.',
+      'Add, edit, or remove line items — totals, GST split (CGST/SGST vs. IGST), and amount in words update in real time.',
+      'Switch templates, paper size (A4 or 80mm Receipt), or orientation, then click Print / Save PDF or Export JSON.'
+    ],
+    disclaimer: schema.disclaimer || 'Generated documents are formatted from your entered data for convenience; verify statutory tax/legal compliance with your advisor.'
+  });
+
+  const root = document.getElementById('tool-workspace');
+  if (!root) return;
+  clearEl(root);
+
+  const draftKey = `everydaykit_doc_draft_${toolId}`;
+  const saved = safeStorage.getJSON(draftKey, null);
+  let state = saved && typeof saved === 'object' ? { ...cloneDefaults(schema), ...saved } : cloneDefaults(schema);
+
+  const layout = {
+    template: schema.defaultTemplate || 'modern',
+    pageSize: schema.defaultPageSize || 'a4',
+    orientation: 'portrait'
+  };
+
+  const errorBanner = createErrorBanner();
+  const formHost = el('div', { class: 'doc-form-panel' });
+  const previewHost = el('div', { class: 'doc-preview-canvas' });
+  const workspaceGrid = el('div', { class: 'doc-two-panel' });
+
+  // Mobile Edit / Preview Tabs
+  let mobileTab = 'edit';
+  const tabEditBtn = el('button', { type: 'button', class: 'btn btn-primary btn-sm', textContent: 'Edit Form' });
+  const tabPrevBtn = el('button', { type: 'button', class: 'btn btn-secondary btn-sm', textContent: 'Live Preview' });
+
+  function syncMobileTab() {
+    tabEditBtn.className = mobileTab === 'edit' ? 'btn btn-primary btn-sm' : 'btn btn-secondary btn-sm';
+    tabPrevBtn.className = mobileTab === 'preview' ? 'btn btn-primary btn-sm' : 'btn btn-secondary btn-sm';
+    workspaceGrid.dataset.mobileTab = mobileTab;
+  }
+
+  tabEditBtn.addEventListener('click', () => { mobileTab = 'edit'; syncMobileTab(); });
+  tabPrevBtn.addEventListener('click', () => { mobileTab = 'preview'; syncMobileTab(); });
+
+  const mobileTabsBar = el('div', { class: 'doc-mobile-tabs' }, [tabEditBtn, tabPrevBtn]);
+
+  // Template / Size / Orientation Controls
+  const tplSel = el('select', { class: 'select', 'aria-label': 'Document template' },
+    DOCUMENT_TEMPLATES.map((t) => el('option', { value: t.id, selected: t.id === layout.template, textContent: t.name }))
+  );
+  const sizeSel = el('select', { class: 'select', 'aria-label': 'Page size' },
+    PAGE_SIZES.map((s) => el('option', { value: s.id, selected: s.id === layout.pageSize, textContent: s.name }))
+  );
+  const orientSel = el('select', { class: 'select', 'aria-label': 'Orientation' },
+    PAGE_ORIENTATIONS.map((o) => el('option', { value: o.id, selected: o.id === layout.orientation, textContent: o.name }))
+  );
+
+  function computeCurrent() {
+    if (schema.kind === 'salary-slip') {
+      return calculateSalarySlip({
+        earnings: state.earnings,
+        deductions: state.deductions,
+        currency: state.currency || 'INR'
+      });
+    }
+    if (schema.kind === 'receipt-simple') {
+      return {
+        finalTotal: Number(state.amountReceived || 0),
+        amountInWords: amountToWords(Number(state.amountReceived || 0), state.currency || 'INR')
+      };
+    }
+    if (schema.kind === 'letter') {
+      return {};
+    }
+    return calculateDocumentTotals({
+      items: state.items,
+      overallDiscountType: state.overallDiscountType || 'percent',
+      overallDiscountValue: state.overallDiscountValue || 0,
+      additionalCharges: state.additionalCharges || 0,
+      enableRoundOff: state.enableRoundOff !== false,
+      businessState: state.businessState || '',
+      placeOfSupply: state.placeOfSupply || state.customerState || '',
+      businessGstin: state.businessGstin || '',
+      customerGstin: state.customerGstin || '',
+      currency: state.currency || 'INR',
+      taxMode: state.taxMode || 'exclusive'
+    });
+  }
+
+  function saveDraftSafe() {
+    const toStore = { ...state };
+    // Avoid exceeding localStorage quota with large uploaded image data URLs
+    if (typeof toStore.businessLogo === 'string' && toStore.businessLogo.length > 120000) {
+      delete toStore.businessLogo;
+    }
+    safeStorage.setJSON(draftKey, toStore);
+  }
+
+  function updatePreview() {
+    const validation = validateDocumentState(schema, state);
+    if (!validation.valid) {
+      setErrorBanner(errorBanner, validation.errors[0].message);
+    } else {
+      setErrorBanner(errorBanner, '');
+    }
+    const computed = computeCurrent();
+    renderDocumentPreview(previewHost, { schema, state, computed, layout });
+    saveDraftSafe();
+    return { validation, computed };
+  }
+
+  tplSel.addEventListener('change', () => { layout.template = tplSel.value; updatePreview(); });
+  sizeSel.addEventListener('change', () => { layout.pageSize = sizeSel.value; updatePreview(); });
+  orientSel.addEventListener('change', () => { layout.orientation = orientSel.value; updatePreview(); });
+
+  const printBtn = el('button', {
+    type: 'button',
+    class: 'btn btn-primary btn-sm',
+    onClick: () => {
+      const { validation } = updatePreview();
+      if (!validation.valid) {
+        showToast('Fix highlighted required fields before printing');
+        return;
+      }
+      if (schema.numberPrefix) incrementDocumentCounter(schema.numberPrefix);
+      if (tool) {
+        window.dispatchEvent(new CustomEvent('everydaykit:analytics-event', {
+          detail: { name: 'tool_completed', props: { toolId: tool.id, sectorId: tool.sectorId, subcategoryId: tool.subcategoryId } }
+        }));
+      }
+      printOrSavePdf(`${schema.documentTitle || toolId}-${state.documentNumber || 'doc'}`);
+    }
+  }, [icon('Download', { size: 15 }), 'Print / Save PDF']);
+
+  const copyBtn = el('button', {
+    type: 'button',
+    class: 'btn btn-secondary btn-sm',
+    onClick: () => {
+      const computed = computeCurrent();
+      const total = computed && computed.finalTotal !== undefined
+        ? formatMoney(computed.finalTotal, state.currency || 'INR')
+        : (computed && computed.netPay !== undefined ? formatMoney(computed.netPay, state.currency || 'INR') : '');
+      const summary = [
+        `${schema.documentTitle || 'Document'} #${state.documentNumber || ''}`,
+        `Issuer: ${state.businessName || state.employerName || ''}`,
+        total ? `Total: ${total}` : ''
+      ].filter(Boolean).join(' | ');
+      copyDocumentSummary(summary);
+    }
+  }, [icon('Copy', { size: 15 }), 'Copy Summary']);
+
+  const jsonBtn = el('button', {
+    type: 'button',
+    class: 'btn btn-secondary btn-sm',
+    onClick: () => {
+      const computed = computeCurrent();
+      exportDocumentJson(`${toolId}-${state.documentNumber || 'draft'}.json`, state, computed);
+    }
+  }, [icon('FileCode', { size: 15 }), 'Export JSON']);
+
+  const sampleBtn = el('button', {
+    type: 'button',
+    class: 'btn btn-secondary btn-sm',
+    onClick: () => {
+      state = cloneDefaults(schema);
+      if (schema.sampleOverrides) Object.assign(state, JSON.parse(JSON.stringify(schema.sampleOverrides)));
+      mountForm();
+      updatePreview();
+      showToast('Sample data loaded');
+    }
+  }, 'Load Sample');
+
+  const resetBtn = el('button', {
+    type: 'button',
+    class: 'btn btn-ghost btn-sm',
+    onClick: () => {
+      safeStorage.removeItem(draftKey);
+      state = cloneDefaults(schema);
+      mountForm();
+      updatePreview();
+      showToast('Form reset');
+    }
+  }, [icon('RotateCcw', { size: 15 }), 'Reset']);
+
+  function mountForm() {
+    mountDynamicForm(formHost, schema, state, {
+      onChange: () => updatePreview(),
+      onError: (msg) => setErrorBanner(errorBanner, msg)
+    });
+  }
+
+  const toolbar = el('div', { class: 'doc-toolbar card' }, [
+    el('div', { class: 'doc-toolbar-controls' }, [
+      el('div', { class: 'doc-toolbar-select' }, [tplSel]),
+      el('div', { class: 'doc-toolbar-select' }, [sizeSel]),
+      el('div', { class: 'doc-toolbar-select' }, [orientSel])
+    ]),
+    el('div', { class: 'tool-action-bar' }, [
+      printBtn,
+      copyBtn,
+      jsonBtn,
+      sampleBtn,
+      resetBtn
+    ])
+  ]);
+
+  const previewColumn = el('div', { class: 'doc-preview-panel' }, [
+    el('div', { class: 'doc-preview-scroll' }, previewHost)
+  ]);
+
+  workspaceGrid.append(formHost, previewColumn);
+  root.append(toolbar, errorBanner, mobileTabsBar, workspaceGrid);
+
+  mountForm();
+  syncMobileTab();
+  updatePreview();
+}

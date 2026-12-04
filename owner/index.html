@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en" data-root="..">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Owner Dashboard — EverydayKit 2.0</title>
+  <meta name="description" content="Cloudflare Access protected Owner Dashboard for EverydayKit 2.0 catalogue status, duplicate detection, and sector breakdown.">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self';">
+  <script src="../js/theme-init.js"></script>
+  <link rel="stylesheet" href="../css/variables.css">
+  <link rel="stylesheet" href="../css/reset.css">
+  <link rel="stylesheet" href="../css/themes.css">
+  <link rel="stylesheet" href="../css/layout.css">
+  <link rel="stylesheet" href="../css/components.css">
+  <link rel="stylesheet" href="../css/responsive.css">
+  <link rel="stylesheet" href="../css/pages/tool.css">
+  <link rel="stylesheet" href="../css/pages/info.css">
+</head>
+<body data-page="owner">
+  <a href="#main-content" class="skip-link">Skip to main content</a>
+  <header id="site-header" class="site-header"></header>
+
+  <main id="main-content">
+    <section class="page-hero">
+      <div class="container">
+        <span class="badge">Cloudflare Access Protected · /owner/*</span>
+        <h1 class="page-title mt-3">EverydayKit 2.0 Owner Dashboard</h1>
+        <p class="page-lead">Monitor catalogue completion across 40 sectors, 20 everyday subcategories, 1,200 registered tools, duplicate checks, and usage telemetry.</p>
+        <p id="owner-api-status" class="form-hint mt-3" aria-live="polite"></p>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container prose-card">
+        <div id="owner-kpi-grid" class="stat-grid"></div>
+        <div id="owner-duplicate-status" class="alert alert-info" role="status"></div>
+
+        <article class="card prose-card">
+          <h2>Tools by Main Sector (40 Sectors)</h2>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Sector</th>
+                  <th>Group</th>
+                  <th>Registered</th>
+                  <th>Completed / Tested</th>
+                  <th>Pending</th>
+                  <th>Completion %</th>
+                </tr>
+              </thead>
+              <tbody id="owner-sector-tbody"></tbody>
+            </table>
+          </div>
+        </article>
+
+        <article class="card prose-card">
+          <h2>Tools by Subcategory (40 Subcategories)</h2>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Subcategory</th>
+                  <th>Tier</th>
+                  <th>Registered</th>
+                  <th>Completed / Tested</th>
+                </tr>
+              </thead>
+              <tbody id="owner-sub-tbody"></tbody>
+            </table>
+          </div>
+        </article>
+
+        <div class="grid grid-2">
+          <article class="card prose-card">
+            <h2>Most-Used Tools</h2>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Tool</th>
+                    <th>Sector</th>
+                    <th>Uses</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody id="owner-most-used-tbody"></tbody>
+              </table>
+            </div>
+          </article>
+
+          <article class="card prose-card">
+            <h2>Recently Added Functional Tools</h2>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Tool</th>
+                    <th>Sector</th>
+                    <th>Added</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody id="owner-recent-tbody"></tbody>
+              </table>
+            </div>
+          </article>
+        </div>
+
+        <article class="card prose-card">
+          <div class="section-header">
+            <h2>Tool Implementation Status Inspector</h2>
+            <div class="form-group">
+              <label for="owner-status-filter" class="sr-only">Filter by status</label>
+              <select id="owner-status-filter" class="select">
+                <option value="Tested" selected>Tested (234)</option>
+                <option value="Planned">Planned (966 — first 150 shown)</option>
+                <option value="In Development">In Development</option>
+                <option value="Completed">Completed</option>
+                <option value="ALL">All (first 150 shown)</option>
+              </select>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>ID / Slug</th>
+                  <th>Name</th>
+                  <th>Sector</th>
+                  <th>Subcategory</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody id="owner-catalog-tbody"></tbody>
+            </table>
+          </div>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <footer id="site-footer" class="site-footer"></footer>
+  <script type="module" src="../js/app.js"></script>
+</body>
+</html>

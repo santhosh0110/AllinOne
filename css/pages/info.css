@@ -1,0 +1,60 @@
+/* Information, Directory, Favorites & Support Pages */
+.page-hero {
+  padding-block: var(--space-8) var(--space-6);
+  border-bottom: 1px solid var(--border-subtle);
+  background: var(--bg-rail);
+}
+
+.page-title {
+  font-size: var(--text-2xl);
+  font-weight: 800;
+  letter-spacing: -0.025em;
+}
+
+.page-lead {
+  margin-top: var(--space-2);
+  color: var(--text-secondary);
+  max-width: 66ch;
+}
+
+.prose-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.prose-card h2 {
+  font-size: var(--text-xl);
+  font-weight: 700;
+}
+
+.prose-card p,
+.prose-card li {
+  color: var(--text-secondary);
+}
+
+.prose-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding-left: var(--space-5);
+  list-style: disc;
+}
+
+.amount-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.support-grid {
+  display: grid;
+  gap: var(--space-6);
+  grid-template-columns: 1fr;
+}
+
+@media (min-width: 768px) {
+  .support-grid {
+    grid-template-columns: 1.1fr 0.9fr;
+  }
+}

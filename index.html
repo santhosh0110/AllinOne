@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en" data-root=".">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>EverydayKit — Precision Utility Workspace. Free &amp; Local.</title>
+  <meta name="description"
+    content="446 free, fast, privacy-first online utilities across Calculators, Converters, PDF Tools, Image Tools, Document Tools, Business Utilities, and Productivity — zero signups or tracking.">
+  <meta http-equiv="Content-Security-Policy"
+    content="default-src 'self'; script-src 'self'; worker-src 'self'; style-src 'self'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self';">
+  <link rel="canonical" href="https://everydaykit.example/">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <meta name="theme-color" content="#8B72F8">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="EverydayKit — One website. Every useful tool. Absolutely free.">
+  <meta property="og:description"
+    content="446 free, privacy-first online utilities running 100% in your browser. No login, no subscriptions, no hassle.">
+  <meta property="og:url" content="https://everydaykit.example/">
+  <meta name="twitter:card" content="summary_large_image">
+  <script src="js/theme-init.js"></script>
+  <link rel="stylesheet" href="css/variables.css">
+  <link rel="stylesheet" href="css/reset.css">
+  <link rel="stylesheet" href="css/themes.css">
+  <link rel="stylesheet" href="css/layout.css">
+  <link rel="stylesheet" href="css/components.css">
+  <link rel="stylesheet" href="css/animations.css">
+  <link rel="stylesheet" href="css/responsive.css">
+  <link rel="stylesheet" href="css/pages/home.css">
+</head>
+
+<body data-page="home">
+  <a href="#main-content" class="skip-link">Skip to main content</a>
+  <header id="site-header" class="site-header"></header>
+
+  <main id="main-content">
+    <!-- 1. Hero Studio + Universal Drop Zone -->
+    <section class="hero" aria-labelledby="hero-heading">
+      <div id="hero-visual" class="hero-bg-visual" aria-hidden="true">
+        <canvas id="hero-canvas" class="hero-canvas"></canvas>
+      </div>
+      <div class="container hero-grid">
+        <div class="hero-content">
+          <div class="hero-eyebrow-row hero-stagger">
+            <span class="hero-status-pill">
+              <span class="hero-status-dot" aria-hidden="true"></span>
+              <span>EVERYDAYKIT · RUNS IN YOUR BROWSER</span>
+            </span>
+            <span class="badge"><span class="mono-num">446</span> Live Utilities · <span class="mono-num">1,400</span> Catalog</span>
+          </div>
+          <h1 id="hero-heading" class="hero-title hero-stagger">
+            Everything You Need. Right in Your <span class="hero-highlight-tag">Browser.</span>
+          </h1>
+          <p class="hero-subtitle hero-stagger">
+            PDFs, images, documents, calculators, file converters &amp; developer utilities — processed locally inside your browser. Zero accounts, zero uploads.
+          </p>
+          <div class="hero-actions hero-stagger">
+            <a href="pages/all-tools.html" class="btn btn-primary">Explore 446 Tools</a>
+            <a href="pages/support.html" class="btn btn-secondary">Buy me a coffee</a>
+            <button id="hero-palette-btn" type="button" class="btn btn-secondary">
+              Search <kbd class="kbd-hint">Ctrl+K</kbd>
+            </button>
+          </div>
+          <div class="hero-kpi-strip hero-stagger" aria-label="Platform capabilities">
+            <div class="hero-kpi-item">
+              <span class="hero-kpi-label">Live Tools</span>
+              <span class="hero-kpi-value mono-num">446</span>
+            </div>
+            <div class="hero-kpi-item">
+              <span class="hero-kpi-label">Sectors</span>
+              <span class="hero-kpi-value mono-num">40</span>
+            </div>
+            <div class="hero-kpi-item">
+              <span class="hero-kpi-label">Uploads</span>
+              <span class="hero-kpi-value mono-num">0</span>
+            </div>
+          </div>
+        </div>
+
+        <div id="home-universal-drop" class="hero-stagger"></div>
+      </div>
+    </section>
+
+    <!-- 2. Quick Actions Bar -->
+    <section class="section" aria-labelledby="quick-actions-heading">
+      <div class="container">
+        <div class="studio-panel-title-row">
+          <h2 id="quick-actions-heading" class="studio-heading-caps">Quick Actions</h2>
+          <a href="pages/all-tools.html" class="btn btn-ghost btn-sm">All 446 Tools →</a>
+        </div>
+        <div id="home-quick-actions" class="quick-actions-grid"></div>
+      </div>
+    </section>
+
+    <!-- 3. Recent Files & Pinned Favorites -->
+    <section class="section" aria-label="Workspace recent files and pinned tools">
+      <div class="container studio-split-grid">
+        <div>
+          <div class="studio-panel-title-row">
+            <h2 class="studio-heading-caps">Recent Files</h2>
+            <button id="home-clear-recent-files" type="button" class="btn btn-ghost btn-sm" hidden>Clear History</button>
+          </div>
+          <div id="home-recent-files" class="recent-files-box"></div>
+        </div>
+        <div>
+          <div class="studio-panel-title-row">
+            <h2 class="studio-heading-caps">Your Tools</h2>
+            <a href="pages/favorites.html" class="btn btn-ghost btn-sm">Favorites →</a>
+          </div>
+          <div id="home-pinned-favorites" class="recent-files-box"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. Curated Most Used Leaderboard -->
+    <section class="section" aria-labelledby="leaderboard-heading">
+      <div class="container leaderboard-shell">
+        <div>
+          <span class="badge">Curated</span>
+          <h2 id="leaderboard-heading" class="hero-title mt-2">MOST USED</h2>
+          <p class="section-subtitle">Essential everyday utilities people open first — instant, free, and tracked only on your device.</p>
+        </div>
+        <div id="home-most-used-leaderboard" class="leaderboard-grid"></div>
+      </div>
+    </section>
+
+    <!-- 2. Global Search -->
+    <section class="section" aria-labelledby="search-heading">
+      <div class="container">
+        <div class="section-header">
+          <div>
+            <h2 id="search-heading" class="section-title">Universal Tool Search</h2>
+            <p class="section-subtitle">Search across 446 live utilities by name, format, category, or tag — or press <kbd class="kbd-hint">Ctrl+K</kbd> anytime.</p>
+          </div>
+          <a href="pages/all-tools.html" class="btn btn-secondary btn-sm">All 446 Tools</a>
+        </div>
+
+        <div id="home-compact-search"></div>
+        <p id="home-search-status" class="form-hint mt-2" aria-live="polite"></p>
+        <div id="home-search-results" class="grid grid-4 mt-4"></div>
+      </div>
+    </section>
+
+    <!-- 3. Popular Tools -->
+    <section class="section" aria-labelledby="popular-heading">
+      <div class="container">
+        <div class="section-header">
+          <div>
+            <h2 id="popular-heading" class="section-title">Popular Tools</h2>
+            <p class="section-subtitle">Most-used utilities ready immediately — zero login required.</p>
+          </div>
+          <a href="pages/all-tools.html?view=popular" class="btn btn-secondary btn-sm">All Popular</a>
+        </div>
+        <div id="popular-tools-grid" class="grid grid-4"></div>
+      </div>
+    </section>
+
+    <!-- 4. Calculator Categories (16 Categories) -->
+    <section class="section" aria-labelledby="calc-cats-home-heading">
+      <div class="container">
+        <div class="section-header">
+          <div>
+            <h2 id="calc-cats-home-heading" class="section-title">Calculator Categories</h2>
+            <p class="section-subtitle">Dedicated calculators organized into 16 specialized categories for life, engineering, health, and business.</p>
+          </div>
+          <a href="pages/calculators.html" class="btn btn-primary btn-sm">Calculators Hub</a>
+        </div>
+        <div id="home-calc-categories-grid" class="grid grid-4"></div>
+      </div>
+    </section>
+
+    <!-- 5. Document Generators -->
+    <section class="section" aria-labelledby="doc-gen-home-heading">
+      <div class="container">
+        <div class="section-header">
+          <div>
+            <h2 id="doc-gen-home-heading" class="section-title">Document Generators</h2>
+            <p class="section-subtitle">Dynamic GST invoices, bills, quotations, purchase orders, receipts, delivery challans, salary slips &amp; HR letters.</p>
+          </div>
+          <a href="pages/document-tools.html" class="btn btn-secondary btn-sm">All 22 Document Tools</a>
+        </div>
+        <div id="home-documents-grid" class="grid grid-4"></div>
+      </div>
+    </section>
+
+    <!-- 6. Business Utilities -->
+    <section class="section" aria-labelledby="business-home-heading">
+      <div class="container">
+        <div class="section-header">
+          <div>
+            <h2 id="business-home-heading" class="section-title">Business Utilities</h2>
+            <p class="section-subtitle">Inventory reorder levels, margins, break-even pricing, cash register till counters, and expense tools.</p>
+          </div>
+          <a href="pages/business-tools.html" class="btn btn-secondary btn-sm">All Business Tools</a>
+        </div>
+        <div id="home-business-grid" class="grid grid-4"></div>
+      </div>
+    </section>
+
+    <!-- 7. Productivity Tools -->
+    <section class="section" aria-labelledby="productivity-home-heading">
+      <div class="container">
+        <div class="section-header">
+          <div>
+            <h2 id="productivity-home-heading" class="section-title">Productivity Tools</h2>
+            <p class="section-subtitle">Task prioritization, habit tracking, Pomodoro sprints, daily notes, and multi-timezone scheduling.</p>
+          </div>
+          <a href="pages/productivity.html" class="btn btn-secondary btn-sm">All Productivity</a>
+        </div>
+        <div id="home-productivity-grid" class="grid grid-4"></div>
+      </div>
+    </section>
+
+    <!-- 8. Recently Added Tools -->
+    <section class="section" aria-labelledby="recent-added-home-heading">
+      <div class="container">
+        <div class="section-header">
+          <div>
+            <h2 id="recent-added-home-heading" class="section-title">Recently Added Tools</h2>
+            <p class="section-subtitle">Newest dynamic document builders and utilities added to the EverydayKit 2.0 platform.</p>
+          </div>
+          <a href="pages/favorites.html" class="btn btn-secondary btn-sm">Favorites &amp; History</a>
+        </div>
+        <div id="home-recent-added-grid" class="grid grid-4"></div>
+      </div>
+    </section>
+
+    <!-- 9. Browse All Categories -->
+    <section id="categories" class="section" aria-labelledby="categories-heading">
+      <div class="container">
+        <div class="section-header">
+          <div>
+            <h2 id="categories-heading" class="section-title">Browse All Categories</h2>
+            <p class="section-subtitle">Explore every active sector across EverydayKit — 100% browser-based utilities with instant filtering.</p>
+          </div>
+          <a href="pages/all-tools.html" class="btn btn-secondary btn-sm">Full 446-Tool Directory</a>
+        </div>
+        <div id="categories-grid" class="grid grid-4"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- 10. Professional Footer -->
+  <footer id="site-footer" class="site-footer"></footer>
+  <script type="module" src="js/app.js"></script>
+</body>
+
+</html>
