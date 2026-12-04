@@ -1,4 +1,4 @@
-import { copyFileSync, mkdirSync, writeFileSync } from 'node:fs';
+import { copyFileSync, mkdirSync, unlinkSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { build } from 'esbuild';
 import { SECTORS, SUBCATEGORIES, ALL_TOOLS } from '../config/tool-registry.js';
@@ -9,14 +9,14 @@ mkdirSync(vendorDir, { recursive: true });
 // Auto-generate tree-shaken Lucide entry covering all UI, sector, subcategory & tool icons
 const UI_ICONS = [
   'AlertCircle', 'AlertTriangle', 'ArrowLeft', 'ArrowLeftRight', 'ArrowRight', 'ArrowUp', 'ArrowDown',
-  'ArrowUpAZ', 'ArrowDownZA', 'Check', 'CheckCircle2', 'ChevronDown', 'ChevronRight', 'ChevronUp',
+  'ArrowUpAZ', 'ArrowDownZA', 'Bot', 'Check', 'CheckCircle2', 'ChevronDown', 'ChevronRight', 'ChevronUp',
   'Clock', 'Coffee', 'Command', 'Copy', 'CornerDownLeft', 'Database', 'Download', 'Edit3',
   'ExternalLink', 'FileDown', 'FileUp', 'Filter', 'Flame', 'Folder', 'FolderTree', 'Globe', 'Grid',
-  'Heart', 'Home', 'Images', 'Info', 'Keyboard', 'Layers', 'LayoutDashboard', 'ListFilter', 'Lock',
+  'Hand', 'Heart', 'Home', 'Images', 'Info', 'Keyboard', 'Layers', 'LayoutDashboard', 'ListFilter', 'Lock',
   'Mail', 'Menu', 'MessageSquare', 'Moon', 'PanelLeftClose', 'PanelLeftOpen', 'Pause',
-  'Play', 'Plus', 'RefreshCw', 'RotateCcw', 'Search', 'Send', 'Share2', 'ShieldCheck',
+  'Play', 'Plus', 'RefreshCw', 'RotateCcw', 'Search', 'Send', 'Settings', 'Share2', 'ShieldCheck',
   'Sliders', 'SlidersHorizontal', 'Smartphone', 'SortAsc', 'Sparkles', 'Star', 'Sun',
-  'Trash2', 'TrendingUp', 'Upload', 'Wand2', 'Wrench', 'X', 'Zap'
+  'Trash2', 'TrendingUp', 'Upload', 'Wand2', 'Wifi', 'WifiOff', 'Wrench', 'X', 'Zap'
 ];
 
 const iconSet = new Set(UI_ICONS);
@@ -100,7 +100,25 @@ await Promise.all([
     format: 'esm',
     platform: 'browser',
     outfile: resolve(vendorDir, 'jszip.esm.js')
+  }),
+  build({
+    entryPoints: [resolve('node_modules/three/examples/jsm/loaders/GLTFLoader.js')],
+    bundle: true,
+    minify: true,
+    format: 'esm',
+    platform: 'browser',
+    plugins: [{
+      name: 'three-external-rewrite',
+      setup(b) {
+        b.onResolve({ filter: /^three$/ }, () => ({ path: './three.module.min.js', external: true }));
+      }
+    }],
+    outfile: resolve(vendorDir, 'gltf-loader.esm.js')
   })
 ]);
+
+try {
+  unlinkSync(lucideEntryPath);
+} catch {}
 
 console.log(`Vendor browser ES modules synced to assets/vendor/ (${sortedIcons.length} Lucide icons).`);

@@ -23,6 +23,8 @@ const INFO_PAGES = [
   'pages/productivity.html',
   'pages/all-tools.html',
   'pages/favorites.html',
+  'pages/settings.html',
+  'pages/offline.html',
   'pages/about.html',
   'pages/support.html',
   'pages/privacy.html',
@@ -62,6 +64,7 @@ for (const tool of PUBLIC_TOOLS) {
   <link rel="canonical" href="${escapeHtml(canonical)}">
   <link rel="manifest" href="../../manifest.webmanifest">
   <link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="../../assets/icons/apple-touch-icon.png">
   <meta name="theme-color" content="#8B72F8">
   <meta property="og:type" content="website">
   <meta property="og:title" content="${escapeHtml(title)}">

@@ -9,7 +9,7 @@ const SECTION_STUDIO_META = Object.freeze({
   'pdf-tools': {
     num: '01',
     bannerTone: 'banner-tone-pdf',
-    accent: '#E07368',
+    accent: '#FDA4AF',
     featured: [
       { id: 'compress-pdf', variant: 'compress' },
       { id: 'merge-pdf', variant: 'merge' },
@@ -19,7 +19,7 @@ const SECTION_STUDIO_META = Object.freeze({
   'image-tools': {
     num: '02',
     bannerTone: 'banner-tone-image',
-    accent: '#7D98F6',
+    accent: '#93C5FD',
     featured: [
       { id: 'image-resizer', variant: 'resize' },
       { id: 'image-compressor', variant: 'compress' },
@@ -29,7 +29,7 @@ const SECTION_STUDIO_META = Object.freeze({
   converters: {
     num: '03',
     bannerTone: 'banner-tone-converters',
-    accent: '#A3C952',
+    accent: '#6EE7B7',
     featured: [
       { id: 'json-to-csv-converter', variant: 'convert' },
       { id: 'yaml-to-json-file-converter', variant: 'convert' },
@@ -39,7 +39,7 @@ const SECTION_STUDIO_META = Object.freeze({
   'document-tools': {
     num: '04',
     bannerTone: 'banner-tone-document-tools',
-    accent: '#D8B74B',
+    accent: '#7DD3FC',
     featured: [
       { id: 'invoice-creator', variant: 'doc' },
       { id: 'gst-invoice-generator', variant: 'doc' },
@@ -49,7 +49,7 @@ const SECTION_STUDIO_META = Object.freeze({
   'business-tools': {
     num: '05',
     bannerTone: 'banner-tone-business-tools',
-    accent: '#6EE7B7',
+    accent: '#5EEAD4',
     featured: [
       { id: 'profit-margin-markup-calculator', variant: 'doc' },
       { id: 'inventory-reorder-point-calculator', variant: 'doc' },

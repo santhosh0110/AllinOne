@@ -3,12 +3,19 @@ import { ANALYTICS_CONFIG } from '../config/analytics-config.js';
 const ALLOWED_EVENTS = new Set([
   'tool_opened',
   'tool_completed',
+  'tool_failed',
   'category_selected',
   'search_performed',
   'conversion_completed',
   'download_completed',
   'favorite_added',
-  'favorite_removed'
+  'favorite_removed',
+  'pwa_install_prompted',
+  'pwa_installed',
+  'donation_popup_displayed',
+  'donation_popup_dismissed',
+  'donation_link_clicked',
+  'assistant_queried'
 ]);
 
 const eventBuffer = [];

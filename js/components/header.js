@@ -2,8 +2,9 @@ import { SITE_CONFIG } from '../../config/site-config.js';
 import { PUBLIC_TOOLS } from '../../config/tool-registry.js';
 import { getFavoriteIds } from '../favorites.js';
 import { resolvePath } from '../router.js';
-import { resolveTheme, toggleTheme, getLookPreference, toggleLook } from '../theme.js';
+import { resolveTheme, toggleTheme } from '../theme.js';
 import { openSearchModal } from '../search.js';
+import { openInstallModal, isAppStandalone } from '../pwa/install-manager.js';
 import { el, clearEl, showToast } from '../utils/dom.js';
 import { icon } from '../utils/icons.js';
 
@@ -280,6 +281,20 @@ export function mountHeader(activeNav = '') {
   window.addEventListener('everydaykit:theme-changed', syncThemeIcon);
   syncThemeIcon();
 
+  const installBtn = isAppStandalone()
+    ? null
+    : el('button', {
+      id: 'install-app-btn',
+      type: 'button',
+      class: 'install-app-btn',
+      'aria-label': 'Install EverydayKit App',
+      title: 'Install EverydayKit App (Windows, macOS, Android, iOS)',
+      onClick: openInstallModal
+    }, [
+      icon('Download', { size: 15 }),
+      el('span', { class: 'install-app-label', textContent: 'Install App' })
+    ]);
+
   const localPill = el('span', {
     class: 'header-local-pill',
     title: '100% browser-local processing — files never leave your device'
@@ -288,30 +303,14 @@ export function mountHeader(activeNav = '') {
     el('span', { textContent: 'LOCAL' })
   ]);
 
-  const lookBtn = el('button', {
-    type: 'button',
-    class: 'look-toggle-btn',
-    'aria-label': 'Switch visual workspace style (Studio / Aurora)',
-    title: 'Switch style: Neo-Brutalist Studio / Midnight Aurora'
-  });
-
-  function syncLookBtn() {
-    clearEl(lookBtn);
-    const look = getLookPreference();
-    lookBtn.appendChild(icon('Palette', { size: 15 }));
-    lookBtn.appendChild(el('span', {
-      class: 'look-toggle-label',
-      textContent: look === 'studio' ? 'Studio' : 'Aurora'
-    }));
-  }
-
-  lookBtn.addEventListener('click', () => {
-    const next = toggleLook();
-    syncLookBtn();
-    showToast(`Workspace style: ${next === 'studio' ? 'Neo-Brutalist Studio' : 'Midnight Aurora'}`);
-  });
-  window.addEventListener('everydaykit:theme-changed', syncLookBtn);
-  syncLookBtn();
+  const settingsLink = el('a', {
+    id: 'header-settings-link',
+    href: resolvePath('pages/settings.html'),
+    class: 'icon-btn',
+    'aria-current': activeNav === 'settings' ? 'page' : null,
+    'aria-label': 'Settings — Theme Studio, Install App & AI Guide',
+    title: 'Settings, Theme Studio & App Install'
+  }, icon('Settings', { size: 17 }));
 
   let drawerBackdrop = null;
   let drawer = null;
@@ -409,17 +408,13 @@ export function mountHeader(activeNav = '') {
           icon('Star', { size: 17 }),
           el('span', { textContent: `Favorites (${getFavoriteIds().length})` })
         ]),
-        el('button', {
-          type: 'button',
+        el('a', {
+          href: resolvePath('pages/settings.html'),
           class: 'mobile-nav-link',
-          onClick: () => {
-            const next = toggleLook();
-            syncLookBtn();
-            showToast(`Workspace style: ${next === 'studio' ? 'Neo-Brutalist Studio' : 'Midnight Aurora'}`);
-          }
+          'aria-current': activeNav === 'settings' ? 'page' : null
         }, [
-          icon('Palette', { size: 17 }),
-          el('span', { textContent: 'Switch Style (Studio / Aurora)' })
+          icon('Settings', { size: 17 }),
+          el('span', { textContent: 'Settings, Theme & Install' })
         ]),
         el('a', {
           href: resolvePath('pages/support.html'),
@@ -455,7 +450,8 @@ export function mountHeader(activeNav = '') {
       localPill,
       searchTrigger,
       favLink,
-      lookBtn,
+      installBtn,
+      settingsLink,
       themeBtn,
       menuBtn
     ])

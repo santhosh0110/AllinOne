@@ -18,13 +18,13 @@ export function resolveTheme(pref = getThemePreference()) {
 }
 
 export function getLookPreference() {
-  const saved = safeStorage.getItem(LOOK_KEY, 'studio');
-  return saved === 'aurora' || saved === 'studio' ? saved : 'studio';
+  const saved = safeStorage.getItem(LOOK_KEY, 'aurora');
+  return saved === 'studio' || saved === 'aurora' ? saved : 'aurora';
 }
 
 export function applyTheme(pref = getThemePreference(), look = getLookPreference()) {
   const resolved = resolveTheme(pref);
-  const resolvedLook = look === 'aurora' ? 'aurora' : 'studio';
+  const resolvedLook = look === 'studio' ? 'studio' : 'aurora';
   if (typeof document !== 'undefined') {
     document.documentElement.setAttribute('data-theme', resolved);
     document.documentElement.setAttribute('data-look', resolvedLook);
@@ -49,7 +49,7 @@ export function toggleTheme() {
 }
 
 export function setLookPreference(look) {
-  const valid = look === 'aurora' ? 'aurora' : 'studio';
+  const valid = look === 'studio' ? 'studio' : 'aurora';
   safeStorage.setItem(LOOK_KEY, valid);
   applyTheme(getThemePreference(), valid);
   return valid;

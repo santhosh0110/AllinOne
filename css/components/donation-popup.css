@@ -1,0 +1,71 @@
+/* Top-Right Non-Blocking Donation Popup */
+.donation-corner-popup {
+  position: fixed;
+  top: 72px;
+  right: 18px;
+  z-index: 85;
+  width: min(332px, calc(100vw - 24px));
+  padding: 14px 16px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  animation: donationSlideIn 220ms var(--ease-out) both;
+}
+
+@media (max-width: 639px) {
+  .donation-corner-popup {
+    top: 66px;
+    left: 12px;
+    right: 12px;
+    width: auto;
+  }
+}
+
+@keyframes donationSlideIn {
+  from {
+    opacity: 0;
+    transform: translateY(-10px) translateX(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) translateX(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .donation-corner-popup {
+    animation: none;
+  }
+}
+
+.donation-popup-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.donation-popup-title-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 0.92rem;
+  color: var(--text-primary);
+}
+
+.donation-popup-body {
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  color: var(--text-secondary);
+}
+
+.donation-popup-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}

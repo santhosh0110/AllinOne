@@ -1,103 +1,103 @@
-/* Dual Visual System: Neo-Brutalist Studio (Default, inspired by Jellykit) & Midnight Aurora */
+/* Dual Visual System: Midnight Aurora (Default) & Emerald Sky Studio (Original EverydayKit Studio Palette) */
 
-/* 1. Jellykit Neo-Brutalist Studio — Dark (Default) */
-:root,
+/* 1. Emerald Sky Studio — Dark (Selectable via Settings Screen) */
 [data-look="studio"][data-theme="dark"] {
-  --color-primary: #D8B74B;
-  --color-primary-hover: #E6C75E;
-  --color-primary-ink: #1B1B1A;
-  --color-primary-soft: rgba(216, 183, 75, 0.16);
-  --color-on-primary: #1B1B1A;
+  --color-primary: #10B981;
+  --color-primary-hover: #34D399;
+  --color-primary-ink: #052E16;
+  --color-primary-soft: rgba(16, 185, 129, 0.16);
+  --color-on-primary: #052E16;
 
-  --color-accent: #4ADE80;
-  --color-accent-ink: #11301D;
-  --color-accent-soft: rgba(74, 222, 128, 0.15);
+  --color-accent: #38BDF8;
+  --color-accent-ink: #0369A1;
+  --color-accent-soft: rgba(56, 189, 248, 0.16);
 
-  --color-highlight: #D8B74B;
-  --color-highlight-ink: #1B1B1A;
-  --color-highlight-soft: rgba(216, 183, 75, 0.18);
+  --color-highlight: #F59E0B;
+  --color-highlight-ink: #111827;
+  --color-highlight-soft: rgba(245, 158, 11, 0.18);
 
-  --color-danger: #E07368;
+  --color-danger: #FB7185;
   --color-danger-ink: #FFFFFF;
-  --color-danger-soft: rgba(224, 115, 104, 0.16);
+  --color-danger-soft: rgba(251, 113, 133, 0.16);
 
-  --gradient-brand: linear-gradient(135deg, #D8B74B 0%, #E6C75E 100%);
-  --gradient-brand-soft: linear-gradient(135deg, rgba(216, 183, 75, 0.16) 0%, rgba(74, 222, 128, 0.08) 100%);
-  --gradient-hero-glow: radial-gradient(ellipse 68% 46% at 22% -6%, rgba(216, 183, 75, 0.1), transparent 72%);
+  --gradient-brand: linear-gradient(135deg, #10B981 0%, #38BDF8 100%);
+  --gradient-brand-soft: linear-gradient(135deg, rgba(16, 185, 129, 0.16) 0%, rgba(56, 189, 248, 0.1) 100%);
+  --gradient-hero-glow: radial-gradient(ellipse 68% 46% at 22% -6%, rgba(16, 185, 129, 0.14), transparent 72%);
 
-  --bg-page: #1B1B1A;
-  --bg-rail: #171716;
-  --bg-surface: #232321;
-  --bg-surface-2: #2C2C29;
-  --bg-elevated: #282825;
-  --bg-glass: rgba(27, 27, 26, 0.94);
-  --bg-card-hover: #2C2C29;
-  --text-primary: #F4F1EA;
-  --text-secondary: #B8B3A8;
-  --text-muted: #DCD8CF;
-  --border-subtle: rgba(220, 216, 207, 0.2);
-  --border-strong: rgba(220, 216, 207, 0.42);
-  --shadow-xs: 2px 2px 0 rgba(0, 0, 0, 0.55);
-  --shadow-sm: 3px 3px 0 rgba(0, 0, 0, 0.65);
-  --shadow-md: 4px 4px 0 rgba(0, 0, 0, 0.72);
-  --shadow-lg: 6px 6px 0 rgba(0, 0, 0, 0.8);
-  --code-bg: #151514;
-  --mark-bg: rgba(216, 183, 75, 0.34);
-  --skeleton-base: #232321;
-  --skeleton-shine: #32322F;
-  --radius-md: 10px;
-  --radius-lg: 12px;
-  --radius-xl: 14px;
+  --bg-page: #0B1220;
+  --bg-rail: #080E1A;
+  --bg-surface: #121C2F;
+  --bg-surface-2: #19263F;
+  --bg-elevated: #152136;
+  --bg-glass: rgba(11, 18, 32, 0.92);
+  --bg-card-hover: #19263F;
+  --text-primary: #F1F5F9;
+  --text-secondary: #94A3B8;
+  --text-muted: #CBD5E1;
+  --border-subtle: rgba(56, 189, 248, 0.16);
+  --border-strong: rgba(56, 189, 248, 0.34);
+  --shadow-xs: 0 2px 4px rgba(2, 6, 23, 0.35);
+  --shadow-sm: 0 4px 12px rgba(2, 6, 23, 0.42);
+  --shadow-md: 0 10px 26px rgba(2, 6, 23, 0.5);
+  --shadow-lg: 0 18px 42px rgba(2, 6, 23, 0.62);
+  --code-bg: #080E1A;
+  --mark-bg: rgba(16, 185, 129, 0.28);
+  --skeleton-base: #121C2F;
+  --skeleton-shine: #1E2D47;
+  --radius-md: 12px;
+  --radius-lg: 14px;
+  --radius-xl: 18px;
   color-scheme: dark;
 }
 
-/* 2. Jellykit Neo-Brutalist Studio — Light */
+/* 2. Emerald Sky Studio — Light */
 [data-look="studio"][data-theme="light"] {
-  --color-primary: #D8B74B;
-  --color-primary-hover: #E5C65D;
-  --color-primary-ink: #1B1B1A;
-  --color-primary-soft: rgba(216, 183, 75, 0.24);
-  --color-on-primary: #1B1B1A;
+  --color-primary: #059669;
+  --color-primary-hover: #047857;
+  --color-primary-ink: #047857;
+  --color-primary-soft: rgba(5, 150, 105, 0.14);
+  --color-on-primary: #FFFFFF;
 
-  --color-accent: #16A34A;
-  --color-accent-ink: #166534;
-  --color-accent-soft: rgba(22, 163, 74, 0.14);
+  --color-accent: #0284C7;
+  --color-accent-ink: #0369A1;
+  --color-accent-soft: rgba(2, 132, 199, 0.14);
 
-  --color-highlight: #D8B74B;
-  --color-highlight-ink: #1B1B1A;
-  --color-highlight-soft: rgba(216, 183, 75, 0.24);
+  --color-highlight: #D97706;
+  --color-highlight-ink: #FFFFFF;
+  --color-highlight-soft: rgba(217, 119, 6, 0.16);
 
-  --gradient-brand: linear-gradient(135deg, #D8B74B 0%, #E5C65D 100%);
-  --gradient-brand-soft: linear-gradient(135deg, rgba(216, 183, 75, 0.22) 0%, rgba(22, 163, 74, 0.08) 100%);
-  --gradient-hero-glow: radial-gradient(ellipse 68% 46% at 22% -6%, rgba(216, 183, 75, 0.16), transparent 72%);
+  --gradient-brand: linear-gradient(135deg, #059669 0%, #0284C7 100%);
+  --gradient-brand-soft: linear-gradient(135deg, rgba(5, 150, 105, 0.12) 0%, rgba(2, 132, 199, 0.08) 100%);
+  --gradient-hero-glow: radial-gradient(ellipse 68% 46% at 22% -6%, rgba(5, 150, 105, 0.1), transparent 72%);
 
-  --bg-page: #F5F2EA;
-  --bg-rail: #ECE7DC;
+  --bg-page: #F0F7FA;
+  --bg-rail: #E2EEF4;
   --bg-surface: #FFFFFF;
-  --bg-surface-2: #F2EEE4;
-  --bg-elevated: #FAF7F0;
-  --bg-glass: rgba(245, 242, 234, 0.94);
-  --bg-card-hover: #FFFDF8;
-  --text-primary: #1B1B1A;
-  --text-secondary: #4D4A43;
-  --text-muted: #2F2D28;
-  --border-subtle: rgba(27, 27, 26, 0.25);
-  --border-strong: rgba(27, 27, 26, 0.72);
-  --shadow-xs: 2px 2px 0 rgba(27, 27, 26, 0.2);
-  --shadow-sm: 3px 3px 0 rgba(27, 27, 26, 0.82);
-  --shadow-md: 4px 4px 0 rgba(27, 27, 26, 0.85);
-  --shadow-lg: 6px 6px 0 rgba(27, 27, 26, 0.88);
-  --code-bg: #EFECE3;
-  --mark-bg: rgba(216, 183, 75, 0.4);
-  --skeleton-base: #EAE6DC;
-  --skeleton-shine: #F7F5EF;
-  --radius-md: 10px;
-  --radius-lg: 12px;
-  --radius-xl: 14px;
+  --bg-surface-2: #E8F3F8;
+  --bg-elevated: #F5FAFC;
+  --bg-glass: rgba(240, 247, 250, 0.92);
+  --bg-card-hover: #FFFFFF;
+  --text-primary: #0F172A;
+  --text-secondary: #475569;
+  --text-muted: #334155;
+  --border-subtle: #CBD5E1;
+  --border-strong: #94A3B8;
+  --shadow-xs: 0 1px 3px rgba(15, 23, 42, 0.06);
+  --shadow-sm: 0 4px 10px rgba(15, 23, 42, 0.08);
+  --shadow-md: 0 10px 24px rgba(15, 23, 42, 0.1);
+  --shadow-lg: 0 18px 38px rgba(15, 23, 42, 0.14);
+  --code-bg: #E2EEF4;
+  --mark-bg: rgba(16, 185, 129, 0.25);
+  --skeleton-base: #E2EEF4;
+  --skeleton-shine: #F1F5F9;
+  --radius-md: 12px;
+  --radius-lg: 14px;
+  --radius-xl: 18px;
   color-scheme: light;
 }
 
-/* 3. Midnight Aurora — Dark (Selectable via Look Switcher) */
+/* 3. Midnight Aurora — Dark (Default) */
+:root,
 [data-look="aurora"][data-theme="dark"] {
   --color-primary: #8B72F8;
   --color-primary-hover: #9C86FA;

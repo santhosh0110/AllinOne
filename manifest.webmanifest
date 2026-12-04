@@ -1,9 +1,65 @@
 {
-  "name": "EverydayKit",
+  "id": "./",
+  "name": "EverydayKit — Free Privacy-First Utility Platform",
   "short_name": "EverydayKit",
-  "description": "One website. Every useful tool. Absolutely free.",
+  "description": "One website. Every useful tool. 446+ free offline-capable utilities with zero registration.",
   "start_url": "./index.html",
+  "scope": "./",
   "display": "standalone",
+  "display_override": ["window-controls-overlay", "standalone"],
+  "orientation": "any",
   "background_color": "#111318",
-  "theme_color": "#8B72F8"
+  "theme_color": "#8B72F8",
+  "categories": ["utilities", "productivity", "business", "developer"],
+  "icons": [
+    {
+      "src": "./assets/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./assets/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./assets/icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "./assets/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "All 446 Tools",
+      "short_name": "Directory",
+      "url": "./pages/all-tools.html",
+      "icons": [{ "src": "./assets/icons/icon-192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "PDF Tools",
+      "short_name": "PDF",
+      "url": "./pages/pdf-tools.html",
+      "icons": [{ "src": "./assets/icons/icon-192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "Image Tools",
+      "short_name": "Images",
+      "url": "./pages/image-tools.html",
+      "icons": [{ "src": "./assets/icons/icon-192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "Calculators Hub",
+      "short_name": "Calculators",
+      "url": "./pages/calculators.html",
+      "icons": [{ "src": "./assets/icons/icon-192.png", "sizes": "192x192" }]
+    }
+  ]
 }

@@ -6,7 +6,8 @@
   <meta name="robots" content="noindex, nofollow">
   <title>Owner Dashboard — EverydayKit 2.0</title>
   <meta name="description" content="Cloudflare Access protected Owner Dashboard for EverydayKit 2.0 catalogue status, duplicate detection, and sector breakdown.">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self';">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; worker-src 'self'; style-src 'self'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self';">
+  <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
   <script src="../js/theme-init.js"></script>
   <link rel="stylesheet" href="../css/variables.css">
   <link rel="stylesheet" href="../css/reset.css">
@@ -26,7 +27,7 @@
       <div class="container">
         <span class="badge">Cloudflare Access Protected · /owner/*</span>
         <h1 class="page-title mt-3">EverydayKit 2.0 Owner Dashboard</h1>
-        <p class="page-lead">Monitor catalogue completion across 40 sectors, 20 everyday subcategories, 1,200 registered tools, duplicate checks, and usage telemetry.</p>
+        <p class="page-lead">Configure AI assistant, Ava/Alex 3D guides, PWA telemetry, Buy Me a Coffee popup cadence, and monitor 1,400 registered tools across 40 sectors.</p>
         <p id="owner-api-status" class="form-hint mt-3" aria-live="polite"></p>
       </div>
     </section>
@@ -35,6 +36,51 @@
       <div class="container prose-card">
         <div id="owner-kpi-grid" class="stat-grid"></div>
         <div id="owner-duplicate-status" class="alert alert-info" role="status"></div>
+
+        <article class="card prose-card">
+          <h2>Platform Controls (AI, 3D Guide, PWA &amp; Donations)</h2>
+          <div id="owner-settings-host" class="tool-form-grid"></div>
+          <div class="tool-action-bar mt-3">
+            <button id="owner-save-settings-btn" type="button" class="btn btn-primary btn-sm">Save Configuration</button>
+            <span id="owner-settings-status" class="form-hint" aria-live="polite"></span>
+          </div>
+        </article>
+
+        <div class="grid grid-2">
+          <article class="card prose-card">
+            <h2>AI Assistant Usage &amp; Cost Monitor</h2>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Day</th>
+                    <th>Provider / Model</th>
+                    <th>Requests</th>
+                    <th>Tokens</th>
+                    <th>Est. Cost (USD)</th>
+                  </tr>
+                </thead>
+                <tbody id="owner-ai-tbody"></tbody>
+              </table>
+            </div>
+          </article>
+
+          <article class="card prose-card">
+            <h2>Failed Tool Operations</h2>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Tool ID</th>
+                    <th>Failures</th>
+                    <th>Last Seen</th>
+                  </tr>
+                </thead>
+                <tbody id="owner-failures-tbody"></tbody>
+              </table>
+            </div>
+          </article>
+        </div>
 
         <article class="card prose-card">
           <h2>Tools by Main Sector (40 Sectors)</h2>
@@ -114,8 +160,8 @@
             <div class="form-group">
               <label for="owner-status-filter" class="sr-only">Filter by status</label>
               <select id="owner-status-filter" class="select">
-                <option value="Tested" selected>Tested (234)</option>
-                <option value="Planned">Planned (966 — first 150 shown)</option>
+                <option value="Tested" selected>Tested (446)</option>
+                <option value="Planned">Planned (954 — first 150 shown)</option>
                 <option value="In Development">In Development</option>
                 <option value="Completed">Completed</option>
                 <option value="ALL">All (first 150 shown)</option>

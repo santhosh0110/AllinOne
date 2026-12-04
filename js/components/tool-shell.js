@@ -70,6 +70,14 @@ export function mountToolShell(toolId, { exampleText = '', steps = [], disclaime
       el('span', { 'aria-current': 'page', textContent: tool.name })
     ]);
 
+    const offlineBadge = el('span', {
+      class: 'badge badge-accent',
+      title: 'Runs 100% locally in your browser (works offline once cached)'
+    }, [
+      icon('ShieldCheck', { size: 14 }),
+      el('span', { textContent: 'Offline Ready' })
+    ]);
+
     headerHost.appendChild(
       el('div', { class: 'container' }, [
         breadcrumbs,
@@ -78,7 +86,7 @@ export function mountToolShell(toolId, { exampleText = '', steps = [], disclaime
             el('h1', { class: 'tool-page-title', textContent: tool.name }),
             el('p', { class: 'tool-page-desc', textContent: tool.description })
           ]),
-          el('div', { class: 'tool-header-actions' }, [backBtn, favBtn, shareBtn])
+          el('div', { class: 'tool-header-actions' }, [offlineBadge, backBtn, favBtn, shareBtn])
         ])
       ])
     );

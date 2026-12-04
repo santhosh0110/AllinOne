@@ -9,6 +9,15 @@ import { DOCUMENT_TEMPLATES, PAGE_SIZES, PAGE_ORIENTATIONS } from './template-en
 import { mountDynamicForm } from './form-engine.js';
 import { renderDocumentPreview, formatMoney } from './preview-engine.js';
 import { printOrSavePdf, exportDocumentJson, copyDocumentSummary } from './pdf-engine.js';
+import {
+  generateDocumentPdfBytes,
+  generateDocxBytes,
+  generateXlsxBytes,
+  generatePptxBytes,
+  generateDocumentPngBytes
+} from './office-export.js';
+import { verifyGeneratedDocument } from './export-verifier.js';
+import { triggerBlobDownload } from '../file-engine/file-engine.js';
 
 function cloneDefaults(schema) {
   const base = JSON.parse(JSON.stringify(schema.defaults || {}));
@@ -173,6 +182,91 @@ export function mountDocumentGenerator(toolId, schema) {
     }
   }, [icon('Copy', { size: 15 }), 'Copy Summary']);
 
+  const pageRangeIn = el('input', {
+    type: 'text',
+    class: 'input input-mono',
+    value: 'all',
+    placeholder: 'Pages (e.g. all or 1-2)',
+    'aria-label': 'Selected PDF page range',
+    title: 'Selected pages to export for PDF (all or e.g. 1-2)'
+  });
+
+  async function runVerifiedExport(fmt, mime, generatorFn) {
+    const { validation, computed } = updatePreview();
+    if (!validation.valid) {
+      showToast('Fix highlighted required fields before exporting');
+      return;
+    }
+    window.dispatchEvent(new CustomEvent('everydaykit:download-start'));
+    try {
+      const bytes = await generatorFn({
+        schema,
+        state,
+        computed,
+        pageRange: pageRangeIn.value
+      });
+      const check = await verifyGeneratedDocument(bytes, fmt);
+      if (!check.ok) {
+        setErrorBanner(errorBanner, check.error);
+        if (tool) {
+          window.dispatchEvent(new CustomEvent('everydaykit:analytics-event', {
+            detail: { name: 'tool_failed', props: { toolId: tool.id, format: fmt } }
+          }));
+        }
+        return;
+      }
+      if (schema.numberPrefix) incrementDocumentCounter(schema.numberPrefix);
+      const baseName = `${schema.documentTitle || toolId}-${state.documentNumber || 'doc'}`.replace(/[^a-zA-Z0-9_-]+/g, '-');
+      triggerBlobDownload(new Blob([bytes], { type: mime }), `${baseName}.${fmt}`);
+      if (tool) {
+        window.dispatchEvent(new CustomEvent('everydaykit:analytics-event', {
+          detail: { name: 'tool_completed', props: { toolId: tool.id, sectorId: tool.sectorId, format: fmt } }
+        }));
+      }
+      const metaDetail = check.pageCount ? ` (${check.pageCount} page${check.pageCount > 1 ? 's' : ''} verified)` : ' (verified)';
+      showToast(`Exported ${fmt.toUpperCase()}${metaDetail}`);
+    } catch (err) {
+      setErrorBanner(errorBanner, `Export failed: ${err.message || 'Unknown error'}`);
+      if (tool) {
+        window.dispatchEvent(new CustomEvent('everydaykit:analytics-event', {
+          detail: { name: 'tool_failed', props: { toolId: tool.id, format: fmt } }
+        }));
+      }
+    } finally {
+      setTimeout(() => window.dispatchEvent(new CustomEvent('everydaykit:download-end')), 500);
+    }
+  }
+
+  const verifiedPdfBtn = el('button', {
+    type: 'button',
+    class: 'btn btn-secondary btn-sm',
+    onClick: () => runVerifiedExport('pdf', 'application/pdf', generateDocumentPdfBytes)
+  }, [icon('FileText', { size: 15 }), 'Export PDF']);
+
+  const docxBtn = el('button', {
+    type: 'button',
+    class: 'btn btn-secondary btn-sm',
+    onClick: () => runVerifiedExport('docx', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', generateDocxBytes)
+  }, [icon('FileText', { size: 15 }), 'DOCX']);
+
+  const xlsxBtn = el('button', {
+    type: 'button',
+    class: 'btn btn-secondary btn-sm',
+    onClick: () => runVerifiedExport('xlsx', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', generateXlsxBytes)
+  }, [icon('FileSpreadsheet', { size: 15 }), 'XLSX']);
+
+  const pptxBtn = el('button', {
+    type: 'button',
+    class: 'btn btn-secondary btn-sm',
+    onClick: () => runVerifiedExport('pptx', 'application/vnd.openxmlformats-officedocument.presentationml.presentation', generatePptxBytes)
+  }, [icon('Layers', { size: 15 }), 'PPTX']);
+
+  const pngBtn = el('button', {
+    type: 'button',
+    class: 'btn btn-secondary btn-sm',
+    onClick: () => runVerifiedExport('png', 'image/png', generateDocumentPngBytes)
+  }, [icon('Image', { size: 15 }), 'PNG']);
+
   const jsonBtn = el('button', {
     type: 'button',
     class: 'btn btn-secondary btn-sm',
@@ -180,7 +274,7 @@ export function mountDocumentGenerator(toolId, schema) {
       const computed = computeCurrent();
       exportDocumentJson(`${toolId}-${state.documentNumber || 'draft'}.json`, state, computed);
     }
-  }, [icon('FileCode', { size: 15 }), 'Export JSON']);
+  }, [icon('FileCode', { size: 15 }), 'JSON']);
 
   const sampleBtn = el('button', {
     type: 'button',
@@ -217,10 +311,16 @@ export function mountDocumentGenerator(toolId, schema) {
     el('div', { class: 'doc-toolbar-controls' }, [
       el('div', { class: 'doc-toolbar-select' }, [tplSel]),
       el('div', { class: 'doc-toolbar-select' }, [sizeSel]),
-      el('div', { class: 'doc-toolbar-select' }, [orientSel])
+      el('div', { class: 'doc-toolbar-select' }, [orientSel]),
+      el('div', { class: 'doc-toolbar-select' }, [pageRangeIn])
     ]),
     el('div', { class: 'tool-action-bar' }, [
       printBtn,
+      verifiedPdfBtn,
+      docxBtn,
+      xlsxBtn,
+      pptxBtn,
+      pngBtn,
       copyBtn,
       jsonBtn,
       sampleBtn,

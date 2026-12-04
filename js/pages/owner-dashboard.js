@@ -7,7 +7,11 @@ import {
   getRegistryStats
 } from '../../config/tool-registry.js';
 import { getUsageCounts } from '../recent-tools.js';
-import { el, clearEl } from '../utils/dom.js';
+import { getGuidePreferences, saveGuidePreferences } from '../guide/guide-state.js';
+import { updateDonationRuntimeConfig } from '../components/donation-popup.js';
+import { safeStorage } from '../storage.js';
+import { DONATION_CONFIG } from '../../config/donation-config.js';
+import { el, clearEl, showToast } from '../utils/dom.js';
 
 export async function initOwnerDashboard() {
   const kpiHost = document.getElementById('owner-kpi-grid');
@@ -45,13 +49,17 @@ export async function initOwnerDashboard() {
 
   // 1. KPI Summary Cards
   clearEl(kpiHost);
+  const localPwaInstalls = Number(safeStorage.getItem('everydaykit_pwa_installs', '0')) || 0;
+  const pwaInstallsVal = remoteOverview && typeof remoteOverview.pwaInstalls === 'number'
+    ? remoteOverview.pwaInstalls
+    : localPwaInstalls;
   [
     { label: 'Total Registered Tools', val: stats.total.toLocaleString() },
     { label: 'Completed / Tested Tools', val: stats.completed.toLocaleString() },
     { label: 'Pending / Planned Tools', val: stats.pending.toLocaleString() },
     { label: 'Catalogue Completion', val: `${stats.completionPercent}%` },
-    { label: 'Main Sectors', val: String(stats.sectorsCount) },
-    { label: 'Expansion Subcategories', val: String(stats.expansionSubcategoriesCount) }
+    { label: 'Subcategories', val: String(SUBCATEGORIES.length) },
+    { label: 'PWA Installations (Measured)', val: String(pwaInstallsVal) }
   ].forEach((k) => {
     kpiHost.appendChild(
       el('div', { class: 'stat-card' }, [
@@ -60,6 +68,145 @@ export async function initOwnerDashboard() {
       ])
     );
   });
+
+  // 1b. Owner Platform Controls Form (AI, 3D Guide, PWA & Donations)
+  const settingsHost = document.getElementById('owner-settings-host');
+  const saveBtn = document.getElementById('owner-save-settings-btn');
+  const settingsStatus = document.getElementById('owner-settings-status');
+  if (settingsHost) {
+    clearEl(settingsHost);
+    const localGuide = getGuidePreferences();
+    const initial = (remoteOverview && remoteOverview.settings) || {
+      aiEnabled: true,
+      aiProvider: 'gemini',
+      aiModel: 'gemini-2.0-flash',
+      aiDailyLimit: 250,
+      guideEnabled: localGuide.enabled,
+      defaultGuide: localGuide.character,
+      animationsEnabled: localGuide.animationsEnabled,
+      guideIntensity: localGuide.intensity,
+      donationEnabled: Boolean(DONATION_CONFIG.buyMeACoffee?.enabled),
+      donationCooldownHours: 24,
+      buyMeACoffeeUrl: DONATION_CONFIG.buyMeACoffee?.url || 'https://buymeacoffee.com/santhosh01l'
+    };
+
+    const aiEnabledIn = el('input', { type: 'checkbox', checked: Boolean(initial.aiEnabled) });
+    const aiProviderIn = el('select', { class: 'select' }, [
+      el('option', { value: 'gemini', selected: initial.aiProvider === 'gemini', textContent: 'Google Gemini (Worker Secret)' }),
+      el('option', { value: 'openai', selected: initial.aiProvider === 'openai', textContent: 'OpenAI (Worker Secret)' }),
+      el('option', { value: 'workers-ai', selected: initial.aiProvider === 'workers-ai', textContent: 'Cloudflare Workers AI Binding' })
+    ]);
+    const aiModelIn = el('input', { type: 'text', class: 'input input-mono', value: initial.aiModel || 'gemini-2.0-flash' });
+    const aiLimitIn = el('input', { type: 'number', class: 'input input-mono', value: String(initial.aiDailyLimit || 250) });
+
+    const guideEnabledIn = el('input', { type: 'checkbox', checked: Boolean(initial.guideEnabled) });
+    const defaultGuideIn = el('select', { class: 'select' }, [
+      el('option', { value: 'ava', selected: initial.defaultGuide === 'ava', textContent: 'Ava' }),
+      el('option', { value: 'alex', selected: initial.defaultGuide === 'alex', textContent: 'Alex' })
+    ]);
+    const animEnabledIn = el('input', { type: 'checkbox', checked: Boolean(initial.animationsEnabled) });
+    const intensityIn = el('select', { class: 'select' }, [
+      el('option', { value: 'low', selected: initial.guideIntensity === 'low', textContent: 'Low' }),
+      el('option', { value: 'normal', selected: initial.guideIntensity === 'normal', textContent: 'Normal' }),
+      el('option', { value: 'high', selected: initial.guideIntensity === 'high', textContent: 'High' })
+    ]);
+
+    const donationEnabledIn = el('input', { type: 'checkbox', checked: Boolean(initial.donationEnabled) });
+    const cooldownIn = el('input', { type: 'number', class: 'input input-mono', value: String(initial.donationCooldownHours || 24) });
+    const coffeeUrlIn = el('input', { type: 'url', class: 'input', value: initial.buyMeACoffeeUrl || '' });
+
+    settingsHost.append(
+      el('div', { class: 'form-group' }, [el('label', { class: 'form-label', textContent: 'AI Provider' }), aiProviderIn]),
+      el('div', { class: 'form-group' }, [el('label', { class: 'form-label', textContent: 'AI Model ID' }), aiModelIn]),
+      el('div', { class: 'form-group' }, [el('label', { class: 'form-label', textContent: 'Daily AI Request Budget' }), aiLimitIn]),
+      el('div', { class: 'form-group' }, [el('label', { class: 'form-label', textContent: 'Default 3D Guide' }), defaultGuideIn]),
+      el('div', { class: 'form-group' }, [el('label', { class: 'form-label', textContent: 'Guide Animation Intensity' }), intensityIn]),
+      el('div', { class: 'form-group' }, [el('label', { class: 'form-label', textContent: 'Donation Cooldown (Hours)' }), cooldownIn]),
+      el('div', { class: 'form-group col-span-full' }, [el('label', { class: 'form-label', textContent: 'Buy Me a Coffee URL (HTTPS)' }), coffeeUrlIn]),
+      el('label', { class: 'checkbox-row' }, [aiEnabledIn, el('span', { textContent: 'Enable AI Assistant endpoint' })]),
+      el('label', { class: 'checkbox-row' }, [guideEnabledIn, el('span', { textContent: 'Enable Ava / Alex 3D Guide' })]),
+      el('label', { class: 'checkbox-row' }, [animEnabledIn, el('span', { textContent: 'Enable 3D guide animations' })]),
+      el('label', { class: 'checkbox-row' }, [donationEnabledIn, el('span', { textContent: 'Enable Top-Right Donation Popup' })])
+    );
+
+    if (saveBtn) {
+      saveBtn.addEventListener('click', async () => {
+        const payload = {
+          aiEnabled: aiEnabledIn.checked,
+          aiProvider: aiProviderIn.value,
+          aiModel: aiModelIn.value.trim(),
+          aiDailyLimit: Number(aiLimitIn.value) || 250,
+          guideEnabled: guideEnabledIn.checked,
+          defaultGuide: defaultGuideIn.value,
+          animationsEnabled: animEnabledIn.checked,
+          guideIntensity: intensityIn.value,
+          donationEnabled: donationEnabledIn.checked,
+          donationCooldownHours: Number(cooldownIn.value) || 24,
+          buyMeACoffeeUrl: coffeeUrlIn.value.trim()
+        };
+        saveGuidePreferences({
+          character: payload.defaultGuide,
+          enabled: payload.guideEnabled,
+          animationsEnabled: payload.animationsEnabled,
+          intensity: payload.guideIntensity
+        });
+        updateDonationRuntimeConfig(payload);
+
+        try {
+          const res = await fetch('/api/owner/settings', {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            credentials: 'same-origin',
+            body: JSON.stringify(payload)
+          });
+          if (res.ok) {
+            if (settingsStatus) settingsStatus.textContent = 'Saved to Cloudflare D1 & local browser preview.';
+            showToast('Owner configuration saved to D1');
+            return;
+          }
+        } catch {}
+        if (settingsStatus) settingsStatus.textContent = 'Applied locally (deploy behind Cloudflare Access + D1 for edge persistence).';
+        showToast('Settings applied locally');
+      });
+    }
+  }
+
+  // 1c. AI Usage & Failed Tool Operations Tables
+  const aiBody = document.getElementById('owner-ai-tbody');
+  if (aiBody) {
+    clearEl(aiBody);
+    const aiRows = (remoteOverview && remoteOverview.aiMetrics) || [];
+    if (aiRows.length === 0) {
+      aiBody.appendChild(el('tr', {}, [el('td', { colSpan: 5, textContent: 'No remote AI requests recorded yet (or running in offline static mode).' })]));
+    } else {
+      aiRows.forEach((r) => {
+        aiBody.appendChild(el('tr', {}, [
+          el('td', { textContent: r.day_key }),
+          el('td', { textContent: `${r.provider} / ${r.model}` }),
+          el('td', { textContent: String(r.request_count) }),
+          el('td', { textContent: String(r.estimated_tokens) }),
+          el('td', { textContent: `$${Number(r.estimated_cost_usd || 0).toFixed(4)}` })
+        ]));
+      });
+    }
+  }
+
+  const failBody = document.getElementById('owner-failures-tbody');
+  if (failBody) {
+    clearEl(failBody);
+    const failRows = (remoteOverview && remoteOverview.failedOperations) || [];
+    if (failRows.length === 0) {
+      failBody.appendChild(el('tr', {}, [el('td', { colSpan: 3, textContent: '0 failed tool operations logged.' })]));
+    } else {
+      failRows.forEach((f) => {
+        failBody.appendChild(el('tr', {}, [
+          el('td', { textContent: f.tool_id || 'unknown' }),
+          el('td', { textContent: String(f.failures) }),
+          el('td', { textContent: f.last_seen || '' })
+        ]));
+      });
+    }
+  }
 
   // 2. Duplicate Detection Report
   if (dupHost) {

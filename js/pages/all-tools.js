@@ -1,6 +1,5 @@
 import { SECTORS, SUBCATEGORIES, PUBLIC_TOOLS } from '../../config/tool-registry.js';
 import { mountCompactSearchToolbar } from '../components/compact-search.js';
-import { saveSelectedNavState } from '../components/sidebar.js';
 
 export function initAllToolsPage() {
   const toolbarHost = document.getElementById('dir-compact-search');
@@ -45,19 +44,6 @@ export function initAllToolsPage() {
       else nextUrl.searchParams.set('view', state.view);
 
       window.history.replaceState({}, '', nextUrl);
-      saveSelectedNavState({
-        view: state.view === 'all' ? '' : state.view,
-        sector: state.sector === 'all' ? '' : state.sector,
-        subcategory: state.subcategory === 'all' ? '' : state.subcategory
-      });
-    }
-  });
-
-  window.addEventListener('everydaykit:sidebar-select', (e) => {
-    e.preventDefault();
-    const detail = e.detail || {};
-    if (controller) {
-      controller.setCategory(detail.sector || 'all', detail.subcategory || 'all');
     }
   });
 }

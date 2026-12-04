@@ -2,6 +2,9 @@
 @import url('./components/document-engine.css');
 @import url('./components/compact-search.css');
 @import url('./components/studio-widgets.css');
+@import url('./components/pwa-modal.css');
+@import url('./components/guide-assistant.css');
+@import url('./components/donation-popup.css');
 
 .container {
   width: 100%;

@@ -4,8 +4,8 @@
   "description": "EverydayKit — Free, privacy-first, all-in-one online utility platform.",
   "type": "module",
   "scripts": {
-    "test": "node --test tests/unit/*.test.js tests/unit/expansion/*.test.js tests/integration/*.test.js",
-    "test:unit": "node --test tests/unit/*.test.js tests/unit/expansion/*.test.js",
+    "test": "node --test tests/unit/*.test.js tests/unit/expansion/*.test.js tests/unit/expansion200/*.test.js tests/unit/upgrade/*.test.js tests/integration/*.test.js",
+    "test:unit": "node --test tests/unit/*.test.js tests/unit/expansion/*.test.js tests/unit/expansion200/*.test.js tests/unit/upgrade/*.test.js",
     "test:integration": "node --test tests/integration/*.test.js",
     "vendor:sync": "node scripts/sync-vendor.mjs",
     "manifests:build": "node scripts/build-manifests.mjs",

@@ -5,11 +5,11 @@
     var prefersLight = window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches;
     var resolved = (saved === 'light' || saved === 'dark') ? saved : (prefersLight && saved === 'system' ? 'light' : 'dark');
     var savedLook = window.localStorage ? window.localStorage.getItem('everydaykit_look') : null;
-    var resolvedLook = (savedLook === 'aurora' || savedLook === 'studio') ? savedLook : 'studio';
+    var resolvedLook = (savedLook === 'studio' || savedLook === 'aurora') ? savedLook : 'aurora';
     document.documentElement.setAttribute('data-theme', resolved);
     document.documentElement.setAttribute('data-look', resolvedLook);
   } catch (e) {
     document.documentElement.setAttribute('data-theme', 'dark');
-    document.documentElement.setAttribute('data-look', 'studio');
+    document.documentElement.setAttribute('data-look', 'aurora');
   }
 })();

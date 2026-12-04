@@ -31,6 +31,12 @@
     <loc>https://everydaykit.example/pages/favorites.html</loc>
   </url>
   <url>
+    <loc>https://everydaykit.example/pages/settings.html</loc>
+  </url>
+  <url>
+    <loc>https://everydaykit.example/pages/offline.html</loc>
+  </url>
+  <url>
     <loc>https://everydaykit.example/pages/about.html</loc>
   </url>
   <url>

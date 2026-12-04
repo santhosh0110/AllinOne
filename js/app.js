@@ -1,20 +1,47 @@
 import { initThemeListener } from './theme.js';
 import { initGlobalSearchShortcut } from './search.js';
 import { initAnalytics, trackEvent } from './analytics.js';
+import { initPwaManager } from './pwa/install-manager.js';
+import { initDonationPopupSystem } from './components/donation-popup.js';
 import { mountHeader } from './components/header.js';
 import { mountFooter } from './components/footer.js';
 import { createToolCardSkeletons } from './components/tool-card.js';
 import { clearEl } from './utils/dom.js';
 import { getToolById } from '../config/tool-registry.js';
 
+async function initGuideExperience(toolId = '') {
+  try {
+    const [{ initGuideStage }, { mountAssistantPanel }] = await Promise.all([
+      import('./guide/guide-stage.js'),
+      import('./assistant/assistant-client.js')
+    ]);
+    let assistantCtrl = null;
+    const guideCtrl = initGuideStage({
+      onOpenAssistant: () => {
+        if (assistantCtrl) assistantCtrl.toggle();
+      }
+    });
+    assistantCtrl = mountAssistantPanel({ guideController: guideCtrl, toolId });
+  } catch {
+    // Progressive enhancement: never block tool operation
+  }
+}
+
 async function bootstrap() {
   initThemeListener();
   initGlobalSearchShortcut();
   initAnalytics();
+  initPwaManager();
 
   const pageType = document.body.dataset.page || '';
+  const toolId = document.body.dataset.toolId || '';
   mountHeader(pageType);
   mountFooter();
+
+  if (pageType !== 'owner') {
+    initDonationPopupSystem({ pageType, toolId });
+    initGuideExperience(toolId);
+  }
 
   if (pageType === 'home') {
     const { initHomePage } = await import('./pages/home.js');
@@ -43,6 +70,12 @@ async function bootstrap() {
   if (pageType === 'favorites') {
     const { initFavoritesPage } = await import('./pages/favorites-page.js');
     initFavoritesPage();
+    return;
+  }
+
+  if (pageType === 'settings') {
+    const { initSettingsPage } = await import('./pages/settings-page.js');
+    initSettingsPage();
     return;
   }
 

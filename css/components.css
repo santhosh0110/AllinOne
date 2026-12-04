@@ -46,7 +46,7 @@
 
 [data-look="studio"] .btn-primary {
   background: var(--color-primary);
-  color: #1B1B1A;
+  color: var(--color-on-primary, #FFFFFF);
   border: 1.5px solid var(--border-strong);
   box-shadow: var(--shadow-xs);
 }

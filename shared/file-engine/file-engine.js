@@ -186,6 +186,9 @@ export class ObjectUrlRegistry {
 }
 
 export function triggerBlobDownload(blob, filename, registry = null) {
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent('everydaykit:download-start'));
+  }
   const url = registry ? registry.create(blob) : URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
@@ -193,15 +196,18 @@ export function triggerBlobDownload(blob, filename, registry = null) {
   document.body.appendChild(a);
   a.click();
   a.remove();
-  if (!registry) {
-    setTimeout(() => {
+  setTimeout(() => {
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('everydaykit:download-end'));
+    }
+    if (!registry) {
       try {
         URL.revokeObjectURL(url);
       } catch {
         // ignore
       }
-    }, 1500);
-  }
+    }
+  }, 1500);
 }
 
 export function mountDropzone(host, {

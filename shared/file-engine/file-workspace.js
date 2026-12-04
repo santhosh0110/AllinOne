@@ -256,6 +256,11 @@ export function mountFileWorkspace(toolId, config) {
     } catch (err) {
       clearEl(statusHost);
       setErrorBanner(errorBanner, err && err.message ? err.message : 'Unable to process input.');
+      if (tool) {
+        window.dispatchEvent(new CustomEvent('everydaykit:analytics-event', {
+          detail: { name: 'tool_failed', props: { toolId: tool.id, operation: config.operationName || toolId } }
+        }));
+      }
     }
   }
 

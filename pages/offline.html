@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en" data-root="..">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Offline Mode — EverydayKit</title>
+  <meta name="description" content="You are currently offline. Locally cached EverydayKit utilities remain ready to run in your browser.">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; worker-src 'self'; style-src 'self'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self';">
+  <link rel="manifest" href="../manifest.webmanifest">
+  <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="../assets/icons/apple-touch-icon.png">
+  <meta name="theme-color" content="#8B72F8">
+  <script src="../js/theme-init.js"></script>
+  <link rel="stylesheet" href="../css/variables.css">
+  <link rel="stylesheet" href="../css/reset.css">
+  <link rel="stylesheet" href="../css/themes.css">
+  <link rel="stylesheet" href="../css/layout.css">
+  <link rel="stylesheet" href="../css/components.css">
+  <link rel="stylesheet" href="../css/responsive.css">
+  <link rel="stylesheet" href="../css/pages/info.css">
+</head>
+<body data-page="offline">
+  <a href="#main-content" class="skip-link">Skip to main content</a>
+  <header id="site-header" class="site-header"></header>
+
+  <main id="main-content">
+    <section class="page-hero">
+      <div class="container">
+        <span class="badge badge-accent">Offline Mode Active</span>
+        <h1 class="page-title mt-3">You Are Currently Offline</h1>
+        <p class="page-lead">Previously opened tools and locally cached utilities run 100% offline. Cloud AI Assistant features pause cleanly until your connection returns.</p>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container grid grid-2">
+        <article class="card prose-card">
+          <h2>Offline-Ready Workflows</h2>
+          <p>Client-side calculators, PDF editors, image resizers, unit converters, and dynamic document generators require zero internet once cached.</p>
+          <div class="tool-action-bar">
+            <a href="../index.html" class="btn btn-primary btn-sm">Open Cached Home</a>
+            <a href="../pages/all-tools.html" class="btn btn-secondary btn-sm">Browse Tools</a>
+          </div>
+        </article>
+        <article class="card prose-card">
+          <h2>Connectivity Requirements</h2>
+          <p>Core tools never upload user documents. Only optional <strong>Cloud AI Assistant</strong> guidance and owner D1 sync require an active network connection.</p>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <footer id="site-footer" class="site-footer"></footer>
+  <script type="module" src="../js/app.js"></script>
+</body>
+</html>
