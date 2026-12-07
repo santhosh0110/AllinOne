@@ -259,6 +259,9 @@ export const SECTION_DEFINITIONS = Object.freeze({
         icon: 'Package',
         toolIds: [
           'inventory-reorder-point-calculator',
+          'eoq-economic-order-calculator',
+          'container-load-cbm-calculator',
+          'pallet-tihi-stacking-calculator',
           'shipping-dimensional-weight-calculator',
           'retail-sku-barcode-ean-validator',
           'delivery-challan-generator',
@@ -273,6 +276,9 @@ export const SECTION_DEFINITIONS = Object.freeze({
         toolIds: [
           'profit-margin-markup-calculator',
           'discount-margin-impact-calculator',
+          'marketplace-net-payout-calculator',
+          'fba-fulfillment-margin-calculator',
+          'break-even-roas-calculator',
           'invoice-line-total-builder',
           'quotation-generator',
           'estimate-generator'
@@ -287,6 +293,9 @@ export const SECTION_DEFINITIONS = Object.freeze({
           'expense-voucher-generator',
           'cash-register-till-counter',
           'meeting-cost-calculator',
+          'consulting-retainer-fee-calculator',
+          'freelance-minimum-hourly-rate-calculator',
+          'cap-rate-noi-calculator',
           'bill-generator',
           'receipt-generator'
         ]

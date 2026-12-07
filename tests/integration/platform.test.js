@@ -27,7 +27,7 @@ import { sanitizeEventProps, trackEvent, getRecordedAnalyticsBuffer } from '../.
 import { buildUpiUri, isSafeExternalUrl } from '../../js/donations.js';
 import { verifyCloudflareAccessJwt } from '../../workers/owner-api.js';
 
-test('Registry v2.1: 40 sectors, 56 subcategories, 446 tested public tools, 1,400 total, 0 duplicates', () => {
+test('Registry v2.2: 40 sectors, 56 subcategories, 550 tested public tools, 1,400 total, 0 duplicates', () => {
   assert.equal(SECTORS.length, 40);
   assert.equal(SUBCATEGORIES.length, 56);
   assert.equal(NEW_EXPANSION_SUBCATEGORIES.length, 20);
@@ -35,13 +35,18 @@ test('Registry v2.1: 40 sectors, 56 subcategories, 446 tested public tools, 1,40
   assert.equal(EXPANSION_15_GROUPS.length, 15);
   assert.equal(EXPANSION_200_TOOLS.length, 200);
   assert.equal(DOCUMENT_TOOLS.length, 12);
-  assert.equal(PUBLIC_TOOLS.length, 446);
+  assert.equal(PUBLIC_TOOLS.length, 550);
   assert.equal(ALL_TOOLS.length, 1400);
 
   const stats = getRegistryStats(ALL_TOOLS);
   assert.equal(stats.total, 1400);
-  assert.equal(stats.completed, 446);
-  assert.equal(stats.pending, 954);
+  assert.equal(stats.completed, 550);
+  assert.equal(stats.pending, 850);
+
+  for (const sector of SECTORS) {
+    const sectorTools = PUBLIC_TOOLS.filter((t) => t.sectorId === sector.id);
+    assert.ok(sectorTools.length >= 4, `Sector ${sector.id} expected >= 4 tested tools, found ${sectorTools.length}`);
+  }
 
   for (const sub of NEW_EXPANSION_SUBCATEGORIES) {
     const subTools = PUBLIC_TOOLS.filter((t) => t.subcategoryId === sub.id);

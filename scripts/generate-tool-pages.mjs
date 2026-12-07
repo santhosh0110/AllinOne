@@ -24,6 +24,7 @@ const INFO_PAGES = [
   'pages/all-tools.html',
   'pages/favorites.html',
   'pages/settings.html',
+  'pages/sponsors.html',
   'pages/offline.html',
   'pages/about.html',
   'pages/support.html',
@@ -31,26 +32,74 @@ const INFO_PAGES = [
   'pages/contact.html'
 ];
 
+const BASE_URL = (process.env.SITE_URL || SITE_CONFIG.baseUrl).replace(/\/+$/, '');
+const LASTMOD = new Date().toISOString().slice(0, 10);
+
 for (const tool of PUBLIC_TOOLS) {
   const outPath = resolve(tool.path);
   mkdirSync(dirname(outPath), { recursive: true });
 
-  const canonical = `${SITE_CONFIG.baseUrl}/${tool.path}`;
+  const canonical = `${BASE_URL}/${tool.path}`;
   const title = `${tool.name} — Free Online Tool | ${SITE_CONFIG.name}`;
-  const desc = `${tool.description} 100% free, no registration, runs locally in your browser.`;
+  const desc = `${tool.description} 100% free, no registration, runs locally in your browser on ${SITE_CONFIG.name}.`;
+  const keywordSet = [
+    tool.name,
+    `free ${tool.name.toLowerCase()}`,
+    `online ${tool.name.toLowerCase()}`,
+    tool.categoryLabel,
+    ...(Array.isArray(tool.keywords) ? tool.keywords : []),
+    'free online tool',
+    'no login',
+    SITE_CONFIG.name
+  ].filter(Boolean);
+  const keywordsMeta = [...new Set(keywordSet)].slice(0, 16).join(', ');
   const jsonLd = JSON.stringify({
     '@context': 'https://schema.org',
-    '@type': 'WebApplication',
-    name: tool.name,
-    description: tool.description,
-    applicationCategory: tool.categoryLabel,
-    operatingSystem: 'Any',
-    offers: {
-      '@type': 'Offer',
-      price: '0',
-      priceCurrency: 'USD'
-    },
-    url: canonical
+    '@graph': [
+      {
+        '@type': 'WebApplication',
+        name: tool.name,
+        description: tool.description,
+        applicationCategory: tool.categoryLabel,
+        operatingSystem: 'Any',
+        isAccessibleForFree: true,
+        browserRequirements: 'Requires JavaScript',
+        offers: {
+          '@type': 'Offer',
+          price: '0',
+          priceCurrency: 'USD'
+        },
+        publisher: {
+          '@type': 'Organization',
+          name: SITE_CONFIG.name,
+          url: `${BASE_URL}/`
+        },
+        url: canonical
+      },
+      {
+        '@type': 'BreadcrumbList',
+        itemListElement: [
+          {
+            '@type': 'ListItem',
+            position: 1,
+            name: 'Home',
+            item: `${BASE_URL}/`
+          },
+          {
+            '@type': 'ListItem',
+            position: 2,
+            name: tool.categoryLabel,
+            item: `${BASE_URL}/pages/all-tools.html`
+          },
+          {
+            '@type': 'ListItem',
+            position: 3,
+            name: tool.name,
+            item: canonical
+          }
+        ]
+      }
+    ]
   });
 
   const html = `<!DOCTYPE html>
@@ -60,6 +109,8 @@ for (const tool of PUBLIC_TOOLS) {
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>${escapeHtml(title)}</title>
   <meta name="description" content="${escapeHtml(desc)}">
+  <meta name="keywords" content="${escapeHtml(keywordsMeta)}">
+  <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; worker-src 'self'; style-src 'self'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self';">
   <link rel="canonical" href="${escapeHtml(canonical)}">
   <link rel="manifest" href="../../manifest.webmanifest">
@@ -67,10 +118,13 @@ for (const tool of PUBLIC_TOOLS) {
   <link rel="apple-touch-icon" href="../../assets/icons/apple-touch-icon.png">
   <meta name="theme-color" content="#8B72F8">
   <meta property="og:type" content="website">
+  <meta property="og:site_name" content="${escapeHtml(SITE_CONFIG.name)}">
   <meta property="og:title" content="${escapeHtml(title)}">
   <meta property="og:description" content="${escapeHtml(desc)}">
   <meta property="og:url" content="${escapeHtml(canonical)}">
   <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="${escapeHtml(title)}">
+  <meta name="twitter:description" content="${escapeHtml(desc)}">
   <script type="application/ld+json">${jsonLd}</script>
   <script src="../../js/theme-init.js"></script>
   <link rel="stylesheet" href="../../css/variables.css">
@@ -117,17 +171,51 @@ for (const tool of PUBLIC_TOOLS) {
   writeFileSync(outPath, html, 'utf8');
 }
 
-// Build sitemap.xml
-const allUrls = [
-  ...INFO_PAGES.map((p) => (p === 'index.html' ? `${SITE_CONFIG.baseUrl}/` : `${SITE_CONFIG.baseUrl}/${p}`)),
-  ...PUBLIC_TOOLS.map((t) => `${SITE_CONFIG.baseUrl}/${t.path}`)
+// Build sitemap.xml with SEO priority hints
+const HUB_PAGES = new Set([
+  'pages/calculators.html',
+  'pages/converters.html',
+  'pages/document-tools.html',
+  'pages/pdf-tools.html',
+  'pages/image-tools.html',
+  'pages/business-tools.html',
+  'pages/productivity.html',
+  'pages/all-tools.html'
+]);
+
+const sitemapEntries = [
+  ...INFO_PAGES.filter((p) => p !== 'pages/offline.html').map((p) => ({
+    loc: p === 'index.html' ? `${BASE_URL}/` : `${BASE_URL}/${p}`,
+    changefreq: p === 'index.html' || HUB_PAGES.has(p) ? 'weekly' : 'monthly',
+    priority: p === 'index.html' ? '1.0' : HUB_PAGES.has(p) ? '0.9' : '0.6'
+  })),
+  ...PUBLIC_TOOLS.map((t) => ({
+    loc: `${BASE_URL}/${t.path}`,
+    changefreq: 'weekly',
+    priority: '0.8'
+  }))
 ];
 
 const sitemap = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-${allUrls.map((u) => `  <url>\n    <loc>${escapeHtml(u)}</loc>\n  </url>`).join('\n')}
+${sitemapEntries
+  .map(
+    (entry) =>
+      `  <url>\n    <loc>${escapeHtml(entry.loc)}</loc>\n    <lastmod>${LASTMOD}</lastmod>\n    <changefreq>${entry.changefreq}</changefreq>\n    <priority>${entry.priority}</priority>\n  </url>`
+  )
+  .join('\n')}
 </urlset>
 `;
 
 writeFileSync(resolve('sitemap.xml'), sitemap, 'utf8');
-console.log(`Generated ${PUBLIC_TOOLS.length} static tool pages and sitemap.xml (${allUrls.length} URLs).`);
+
+const robotsTxt = `User-agent: *
+Allow: /
+Disallow: /owner/
+Disallow: /api/
+
+Sitemap: ${BASE_URL}/sitemap.xml
+`;
+
+writeFileSync(resolve('robots.txt'), robotsTxt, 'utf8');
+console.log(`Generated ${PUBLIC_TOOLS.length} static tool pages, sitemap.xml (${sitemapEntries.length} URLs), and robots.txt.`);

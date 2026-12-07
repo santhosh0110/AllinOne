@@ -91,7 +91,7 @@
   pointer-events: none;
 }
 
-/* AI Assistant Drawer (Right-Aligned) */
+/* AI Assistant Drawer (Right-Aligned, Never Overlaps Top-Right Popup or Mobile Bottom Bar) */
 .guide-assistant-panel {
   position: fixed;
   bottom: 72px;
@@ -99,7 +99,7 @@
   left: auto;
   z-index: 95;
   width: min(390px, calc(100vw - 24px));
-  max-height: min(560px, calc(100vh - 104px));
+  max-height: min(500px, calc(100vh - 200px));
   display: flex;
   flex-direction: column;
   background: var(--bg-surface);
@@ -107,6 +107,16 @@
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-lg);
   overflow: hidden;
+}
+
+@media (max-width: 767px) {
+  .guide-assistant-panel {
+    bottom: 72px;
+    left: 10px;
+    right: 10px;
+    width: auto;
+    max-height: min(460px, calc(100vh - 150px));
+  }
 }
 
 .guide-assistant-panel[hidden] {

@@ -1,5 +1,6 @@
 import { resolvePath } from '../router.js';
 import { safeStorage } from '../storage.js';
+import { t } from '../i18n/i18n.js';
 import { el, clearEl, showToast } from '../utils/dom.js';
 import { icon } from '../utils/icons.js';
 
@@ -149,7 +150,7 @@ export function openInstallModal() {
             deferredInstallPrompt = null;
           }
         }
-      }, [icon('Download', { size: 15 }), el('span', { textContent: 'Install Now' })])
+      }, [icon('Download', { size: 15 }), el('span', { textContent: t('installNowBtn') })])
     );
   }
 
@@ -157,7 +158,7 @@ export function openInstallModal() {
     el('button', {
       type: 'button',
       class: 'btn btn-secondary btn-sm',
-      textContent: 'Close',
+      textContent: t('installCloseBtn'),
       onClick: closeInstallModal
     })
   );
@@ -166,13 +167,13 @@ export function openInstallModal() {
     class: 'pwa-modal-card card',
     role: 'dialog',
     'aria-modal': 'true',
-    'aria-label': 'Install EverydayKit Progressive Web App'
+    'aria-label': t('installModalTitle')
   }, [
     el('div', { class: 'pwa-modal-head' }, [
       el('div', { class: 'pwa-modal-title-row' }, [
         el('span', { class: 'tool-icon-box' }, icon('Smartphone', { size: 18 })),
         el('div', {}, [
-          el('h2', { class: 'tool-card-title', textContent: 'Install EverydayKit App' }),
+          el('h2', { class: 'tool-card-title', textContent: t('installModalTitle') }),
           el('p', { class: 'form-hint', textContent: `Detected platform: ${platform.label}` })
         ])
       ]),

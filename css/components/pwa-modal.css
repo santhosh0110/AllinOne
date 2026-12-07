@@ -74,16 +74,3 @@
 .install-app-label {
   display: none;
 }
-
-@media (min-width: 1620px) {
-  .install-app-label {
-    display: inline;
-  }
-}
-
-@media (max-width: 479px) {
-  .install-app-btn,
-  #header-settings-link {
-    display: none;
-  }
-}

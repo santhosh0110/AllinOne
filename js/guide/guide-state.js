@@ -2,7 +2,7 @@ import { safeStorage } from '../storage.js';
 
 export const GUIDE_PREFS_KEY = 'everydaykit_guide_prefs';
 
-export const VALID_GUIDE_CHARACTERS = Object.freeze(['ava', 'alex']);
+export const VALID_GUIDE_CHARACTERS = Object.freeze(['nila', 'santo']);
 export const VALID_GUIDE_STATES = Object.freeze([
   'idle',
   'walk',
@@ -16,17 +16,23 @@ export const VALID_GUIDE_STATES = Object.freeze([
 ]);
 export const VALID_INTENSITIES = Object.freeze(['low', 'normal', 'high']);
 
+export function normalizeGuideCharacter(id) {
+  if (id === 'ava' || id === 'nila') return 'nila';
+  if (id === 'alex' || id === 'santo') return 'santo';
+  return null;
+}
+
 export const GUIDE_CHARACTER_PROFILES = Object.freeze({
-  ava: {
-    id: 'ava',
-    name: 'Ava',
+  nila: {
+    id: 'nila',
+    name: 'Nila',
     role: 'AI Utility Guide',
     appearance: 'Brown hair, round glasses, white & violet hoodie, purple headphones',
     modelPath: 'assets/models/ava.glb'
   },
-  alex: {
-    id: 'alex',
-    name: 'Alex',
+  santo: {
+    id: 'santo',
+    name: 'Santo',
     role: 'AI Utility Guide',
     appearance: 'Dark styled hair, glasses, white & violet hoodie, purple headphones',
     modelPath: 'assets/models/alex.glb'
@@ -35,15 +41,16 @@ export const GUIDE_CHARACTER_PROFILES = Object.freeze({
 
 export function getGuidePreferences(storage = safeStorage) {
   const defaults = {
-    character: 'ava',
+    character: 'nila',
     enabled: true,
     animationsEnabled: true,
     intensity: 'normal'
   };
   const saved = storage.getJSON(GUIDE_PREFS_KEY, null);
   if (!saved || typeof saved !== 'object') return defaults;
+  const char = normalizeGuideCharacter(saved.character) || defaults.character;
   return {
-    character: VALID_GUIDE_CHARACTERS.includes(saved.character) ? saved.character : defaults.character,
+    character: char,
     enabled: typeof saved.enabled === 'boolean' ? saved.enabled : defaults.enabled,
     animationsEnabled: typeof saved.animationsEnabled === 'boolean' ? saved.animationsEnabled : defaults.animationsEnabled,
     intensity: VALID_INTENSITIES.includes(saved.intensity) ? saved.intensity : defaults.intensity
@@ -52,8 +59,9 @@ export function getGuidePreferences(storage = safeStorage) {
 
 export function saveGuidePreferences(partial = {}, storage = safeStorage) {
   const current = getGuidePreferences(storage);
+  const nextChar = normalizeGuideCharacter(partial.character) || current.character;
   const next = {
-    character: VALID_GUIDE_CHARACTERS.includes(partial.character) ? partial.character : current.character,
+    character: nextChar,
     enabled: typeof partial.enabled === 'boolean' ? partial.enabled : current.enabled,
     animationsEnabled: typeof partial.animationsEnabled === 'boolean' ? partial.animationsEnabled : current.animationsEnabled,
     intensity: VALID_INTENSITIES.includes(partial.intensity) ? partial.intensity : current.intensity
@@ -72,12 +80,12 @@ export function getIntensityMultiplier(intensity = 'normal') {
 }
 
 /**
- * Controlled Movement & Animation State Machine for Ava & Alex.
+ * Controlled Movement & Animation State Machine for Santo & Nila.
  * Ensures predictable non-blocking positions and valid state transitions.
  */
 export class GuideStateMachine {
   constructor(initialPrefs = {}) {
-    this.character = VALID_GUIDE_CHARACTERS.includes(initialPrefs.character) ? initialPrefs.character : 'ava';
+    this.character = normalizeGuideCharacter(initialPrefs.character) || 'nila';
     this.state = 'idle';
     this.previousState = 'idle';
     this.dockAnchor = { side: 'right', x: 16, y: 16 }; // bottom-right offset in px (non-blocking corner)
@@ -95,8 +103,9 @@ export class GuideStateMachine {
   }
 
   setCharacter(characterId) {
-    if (!VALID_GUIDE_CHARACTERS.includes(characterId)) return false;
-    this.character = characterId;
+    const norm = normalizeGuideCharacter(characterId);
+    if (!norm) return false;
+    this.character = norm;
     this.lastActivityAt = Date.now();
     return true;
   }

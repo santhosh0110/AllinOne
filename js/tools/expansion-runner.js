@@ -1,5 +1,6 @@
 import { mountToolShell, createErrorBanner, setErrorBanner } from '../components/tool-shell.js';
 import { copyText, downloadText } from '../utils/clipboard.js';
+import { t } from '../i18n/i18n.js';
 import { el, clearEl } from '../utils/dom.js';
 import { icon } from '../utils/icons.js';
 
@@ -190,12 +191,12 @@ export function mountExpansionTool(toolId, spec) {
       type: 'button',
       class: 'btn btn-primary',
       onClick: () => execute(true)
-    }, spec.actionLabel || 'Calculate'),
+    }, spec.actionLabel || t('toolRunBtn')),
     el('button', {
       type: 'button',
       class: 'btn btn-secondary',
-      onClick: () => copyText(lastCopyText, 'Result copied')
-    }, [icon('Copy', { size: 16 }), 'Copy Result']),
+      onClick: () => copyText(lastCopyText, t('toolCopyBtn'))
+    }, [icon('Copy', { size: 16 }), el('span', { textContent: t('toolCopyBtn') })]),
     spec.downloadFilename
       ? el('button', {
           type: 'button',
@@ -203,13 +204,13 @@ export function mountExpansionTool(toolId, spec) {
           onClick: () => {
             if (lastDownloadText) downloadText(spec.downloadFilename, lastDownloadText);
           }
-        }, [icon('Download', { size: 16 }), 'Download'])
+        }, [icon('Download', { size: 16 }), el('span', { textContent: t('toolDownloadBtn') })])
       : null,
     el('button', {
       type: 'button',
       class: 'btn btn-ghost',
       onClick: resetFields
-    }, [icon('RotateCcw', { size: 16 }), 'Reset'])
+    }, [icon('RotateCcw', { size: 16 }), el('span', { textContent: t('toolResetBtn') })])
   ]);
 
   root.appendChild(

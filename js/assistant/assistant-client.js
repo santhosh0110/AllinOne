@@ -1,5 +1,6 @@
 import { getToolById } from '../../config/tool-registry.js';
 import { resolvePath } from '../router.js';
+import { t, onLanguageChange } from '../i18n/i18n.js';
 import { el, clearEl, showToast } from '../utils/dom.js';
 import { icon } from '../utils/icons.js';
 import { GUIDE_CHARACTER_PROFILES, getGuidePreferences, saveGuidePreferences } from '../guide/guide-state.js';
@@ -51,32 +52,36 @@ export function mountAssistantPanel({ guideController = null, toolId = '' } = {}
 
   const bodyScroll = el('div', { class: 'assistant-messages' });
   const settingsWrap = el('div', { class: 'assistant-settings', hidden: true });
-  const statusChip = el('span', { class: 'badge', textContent: 'Local Catalog Mode' });
-  const titleNameEl = el('strong', { textContent: 'Ava · Guide' });
+  const statusChip = el('span', { class: 'badge', textContent: t('assistantLocalMode') });
+  const titleNameEl = el('strong', { textContent: 'Nila · Guide' });
 
   const queryInput = el('input', {
     type: 'text',
     class: 'input assistant-input',
-    placeholder: 'Ask Ava or Alex (e.g. merge pdf, GST invoice, BMI)...',
-    'aria-label': 'Ask AI assistant'
+    placeholder: t('assistantPlaceholder'),
+    'aria-label': t('assistantPlaceholder')
   });
 
   function syncHeader() {
     const prefs = getGuidePreferences();
-    const prof = GUIDE_CHARACTER_PROFILES[prefs.character] || GUIDE_CHARACTER_PROFILES.ava;
+    const prof = GUIDE_CHARACTER_PROFILES[prefs.character] || GUIDE_CHARACTER_PROFILES.nila;
     titleNameEl.textContent = `${prof.name} · ${prof.role}`;
     statusChip.textContent = navigator.onLine === false
-      ? 'Offline Mode'
-      : (cloudAvailable ? 'Cloud AI Ready' : 'Local Catalog Mode');
+      ? t('assistantOfflineMode')
+      : (cloudAvailable ? t('assistantCloudReady') : t('assistantLocalMode'));
+    queryInput.placeholder = t('assistantPlaceholder');
+    queryInput.setAttribute('aria-label', t('assistantPlaceholder'));
   }
+
+  onLanguageChange(() => syncHeader());
 
   function renderSettings() {
     clearEl(settingsWrap);
     const prefs = getGuidePreferences();
 
     const charSelect = el('select', { class: 'select' }, [
-      el('option', { value: 'ava', selected: prefs.character === 'ava', textContent: 'Ava (Brown hair, round glasses)' }),
-      el('option', { value: 'alex', selected: prefs.character === 'alex', textContent: 'Alex (Dark styled hair, glasses)' })
+      el('option', { value: 'nila', selected: prefs.character === 'nila', textContent: 'Nila (Brown hair, round glasses)' }),
+      el('option', { value: 'santo', selected: prefs.character === 'santo', textContent: 'Santo (Dark styled hair, glasses)' })
     ]);
     charSelect.addEventListener('change', () => {
       saveGuidePreferences({ character: charSelect.value });
@@ -266,10 +271,12 @@ export function mountAssistantPanel({ guideController = null, toolId = '' } = {}
   document.body.appendChild(panelHost);
 
   // Welcome message
+  const initPrefs = getGuidePreferences();
+  const initProf = GUIDE_CHARACTER_PROFILES[initPrefs.character] || GUIDE_CHARACTER_PROFILES.nila;
   appendMessage('bot', el('p', {
     textContent: currentTool
-      ? `Ask me how to use ${currentTool.name}, or type any utility need to jump straight there.`
-      : 'Ask me to recommend a tool, guide PDF/document creation, or explain any calculation.'
+      ? `${t('guideWelcome', { name: initProf.name })} (${currentTool.name})`
+      : t('guideWelcome', { name: initProf.name })
   }));
 
   function openPanel() {

@@ -1,4 +1,70 @@
-/* Mobile-First Responsive Breakpoints (Full-Width Layout: 320px -> 1680px+) */
+/* Mobile-First Responsive Breakpoints (Full-Width Layout: 320px -> 1400px+) */
+
+/* Narrow phones <= 419px (320px, 360px, 375px, 390px, 414px) */
+@media (max-width: 419px) {
+  .header-inner {
+    gap: 6px;
+  }
+
+  .brand-link {
+    font-size: 0.96rem;
+    gap: 6px;
+  }
+
+  .brand-mark {
+    width: 28px;
+    height: 28px;
+  }
+
+  .header-actions {
+    gap: 4px;
+  }
+
+  .header-search-trigger,
+  .icon-btn {
+    width: 34px;
+    height: 34px;
+    min-height: 34px;
+    padding: 0;
+    justify-content: center;
+  }
+
+  .header-fav-btn {
+    min-height: 34px;
+    padding: 0 7px;
+    gap: 4px;
+  }
+}
+
+@media (max-width: 399px) {
+  .brand-link {
+    font-size: 0.88rem;
+    gap: 5px;
+  }
+
+  .brand-mark {
+    width: 24px;
+    height: 24px;
+  }
+
+  .header-actions {
+    gap: 3px;
+  }
+
+  .header-search-trigger,
+  .icon-btn,
+  .header-fav-btn {
+    width: 30px;
+    height: 30px;
+    min-height: 30px;
+    padding: 0;
+    justify-content: center;
+  }
+
+  .header-fav-count {
+    display: none;
+  }
+}
 
 /* Small phones >= 480px */
 @media (min-width: 480px) {
@@ -34,7 +100,7 @@
   }
 }
 
-/* Desktop Horizontal Navbar >= 1180px (9 Primary Items fit cleanly) */
+/* Desktop Horizontal Navbar >= 1200px (9 Primary Items fit cleanly) */
 @media (min-width: 1024px) {
   .section {
     padding-block: var(--space-10);
@@ -48,6 +114,7 @@
 @media (min-width: 1200px) {
   .nav-desktop {
     display: flex;
+    justify-content: center;
   }
 
   .mobile-menu-btn {
@@ -56,17 +123,26 @@
 
   .nav-link {
     padding: 5px 6px;
-    font-size: 0.75rem;
-    gap: 3px;
+    font-size: 0.76rem;
+    gap: 2px;
+  }
+
+  .nav-chevron-btn {
+    width: 15px;
+    margin-left: -4px;
+  }
+
+  .header-search-trigger .kbd-hint {
+    display: none;
   }
 }
 
-/* Wide Desktop Full-Width >= 1360px */
+/* Wide Desktop >= 1360px */
 @media (min-width: 1360px) {
   .nav-link {
-    padding: 5px 7px;
-    font-size: 0.78rem;
-    gap: 4px;
+    padding: 5px 8px;
+    font-size: 0.8rem;
+    gap: 3px;
   }
 
   .grid-4 {
@@ -74,13 +150,13 @@
   }
 }
 
-@media (min-width: 1580px) {
-  .header-search-label {
+@media (min-width: 1480px) {
+  .header-search-trigger .kbd-hint {
     display: inline-flex;
   }
 
   .nav-link {
-    padding: 6px 10px;
+    padding: 6px 9px;
     font-size: 0.8125rem;
   }
 }

@@ -5,12 +5,13 @@
 @import url('./components/pwa-modal.css');
 @import url('./components/guide-assistant.css');
 @import url('./components/donation-popup.css');
+@import url('./components/language-modal.css');
 
 .container {
   width: 100%;
   max-width: var(--container-max);
   margin-inline: auto;
-  padding-inline: clamp(16px, 2.5vw, 40px);
+  padding-inline: clamp(12px, 2.5vw, 32px);
 }
 
 .section {
@@ -86,15 +87,17 @@
   display: none;
   align-items: center;
   justify-content: flex-start;
-  flex: 0 1 auto;
+  flex: 1 1 auto;
   gap: 0;
   min-width: 0;
+  overflow: visible;
 }
 
 .nav-item-wrap {
   position: relative;
   display: inline-flex;
   align-items: center;
+  flex-shrink: 0;
 }
 
 .nav-link {
@@ -122,7 +125,7 @@
 .nav-link[aria-current="page"] {
   color: var(--color-primary);
   background: var(--color-primary-soft);
-  border-color: rgba(139, 114, 248, 0.25);
+  border-color: var(--border-strong);
   font-weight: 600;
 }
 
@@ -402,6 +405,10 @@
   gap: var(--space-4);
 }
 
+.grid > * {
+  min-width: 0;
+}
+
 .grid-2,
 .grid-3,
 .grid-4 {
@@ -498,4 +505,36 @@
 .mono-num {
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
+}
+
+/* Middle East RTL Layout Support (Arabic, Hebrew, Persian) */
+[dir="rtl"] .nav-dropdown-panel {
+  left: auto;
+  right: 0;
+}
+
+[dir="rtl"] .mobile-nav-drawer {
+  right: auto;
+  left: 0;
+  border-left: none;
+  border-right: 1px solid var(--border-subtle);
+}
+
+[dir="rtl"] .mobile-nav-sublist {
+  margin-left: 0;
+  margin-right: 24px;
+  padding-left: 0;
+  padding-right: 12px;
+  border-left: none;
+  border-right: 1px solid var(--border-subtle);
+}
+
+[dir="rtl"] .breadcrumbs svg,
+[dir="rtl"] .hero-trust-item svg {
+  transform: scaleX(-1);
+}
+
+[dir="rtl"] .pwa-update-banner {
+  left: auto;
+  right: 18px;
 }

@@ -260,7 +260,7 @@ export function mountCompactSearchToolbar({
   initialSort = 'default',
   initialFormat = 'all',
   initialCapabilities = [],
-  placeholder = 'Search 446 tools by name, keyword, or format (e.g. merge pdf, json, invoice)...',
+  placeholder = `Search ${PUBLIC_TOOLS.length} tools by name, keyword, or format (e.g. merge pdf, json, invoice)...`,
   collapsedMaxCards = 0,
   pageSize = 24,
   onStateChange = null

@@ -59,7 +59,9 @@ export async function initOwnerDashboard() {
     { label: 'Pending / Planned Tools', val: stats.pending.toLocaleString() },
     { label: 'Catalogue Completion', val: `${stats.completionPercent}%` },
     { label: 'Subcategories', val: String(SUBCATEGORIES.length) },
-    { label: 'PWA Installations (Measured)', val: String(pwaInstallsVal) }
+    { label: 'PWA Installations (Measured)', val: String(pwaInstallsVal) },
+    { label: 'Live Active Users', val: remoteOverview && typeof remoteOverview.activeUsers === 'number' ? String(remoteOverview.activeUsers) : '1 (Local)' },
+    { label: 'Total Visits (D1)', val: remoteOverview && typeof remoteOverview.totalSessions === 'number' ? remoteOverview.totalSessions.toLocaleString() : 'Local' }
   ].forEach((k) => {
     kpiHost.appendChild(
       el('div', { class: 'stat-card' }, [
@@ -101,8 +103,8 @@ export async function initOwnerDashboard() {
 
     const guideEnabledIn = el('input', { type: 'checkbox', checked: Boolean(initial.guideEnabled) });
     const defaultGuideIn = el('select', { class: 'select' }, [
-      el('option', { value: 'ava', selected: initial.defaultGuide === 'ava', textContent: 'Ava' }),
-      el('option', { value: 'alex', selected: initial.defaultGuide === 'alex', textContent: 'Alex' })
+      el('option', { value: 'nila', selected: initial.defaultGuide === 'nila' || initial.defaultGuide === 'ava', textContent: 'Nila' }),
+      el('option', { value: 'santo', selected: initial.defaultGuide === 'santo' || initial.defaultGuide === 'alex', textContent: 'Santo' })
     ]);
     const animEnabledIn = el('input', { type: 'checkbox', checked: Boolean(initial.animationsEnabled) });
     const intensityIn = el('select', { class: 'select' }, [
@@ -124,7 +126,7 @@ export async function initOwnerDashboard() {
       el('div', { class: 'form-group' }, [el('label', { class: 'form-label', textContent: 'Donation Cooldown (Hours)' }), cooldownIn]),
       el('div', { class: 'form-group col-span-full' }, [el('label', { class: 'form-label', textContent: 'Buy Me a Coffee URL (HTTPS)' }), coffeeUrlIn]),
       el('label', { class: 'checkbox-row' }, [aiEnabledIn, el('span', { textContent: 'Enable AI Assistant endpoint' })]),
-      el('label', { class: 'checkbox-row' }, [guideEnabledIn, el('span', { textContent: 'Enable Ava / Alex 3D Guide' })]),
+      el('label', { class: 'checkbox-row' }, [guideEnabledIn, el('span', { textContent: 'Enable Santo & Nila 3D Guide' })]),
       el('label', { class: 'checkbox-row' }, [animEnabledIn, el('span', { textContent: 'Enable 3D guide animations' })]),
       el('label', { class: 'checkbox-row' }, [donationEnabledIn, el('span', { textContent: 'Enable Top-Right Donation Popup' })])
     );

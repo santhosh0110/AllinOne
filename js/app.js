@@ -1,7 +1,9 @@
 import { initThemeListener } from './theme.js';
+import { initI18n, onLanguageChange, applyDocumentTranslations } from './i18n/i18n.js';
 import { initGlobalSearchShortcut } from './search.js';
 import { initAnalytics, trackEvent } from './analytics.js';
 import { initPwaManager } from './pwa/install-manager.js';
+import { initLiveUserCounter } from './metrics/live-users.js';
 import { initDonationPopupSystem } from './components/donation-popup.js';
 import { mountHeader } from './components/header.js';
 import { mountFooter } from './components/footer.js';
@@ -29,14 +31,22 @@ async function initGuideExperience(toolId = '') {
 
 async function bootstrap() {
   initThemeListener();
+  initI18n();
   initGlobalSearchShortcut();
   initAnalytics();
   initPwaManager();
+  initLiveUserCounter();
 
   const pageType = document.body.dataset.page || '';
   const toolId = document.body.dataset.toolId || '';
   mountHeader(pageType);
   mountFooter();
+
+  onLanguageChange(() => {
+    mountHeader(pageType);
+    mountFooter();
+    applyDocumentTranslations();
+  });
 
   if (pageType !== 'owner') {
     initDonationPopupSystem({ pageType, toolId });
@@ -82,6 +92,12 @@ async function bootstrap() {
   if (pageType === 'support') {
     const { initSupportPage } = await import('./donations.js');
     initSupportPage();
+    return;
+  }
+
+  if (pageType === 'sponsors') {
+    const { initSponsorsPage } = await import('./pages/sponsors-page.js');
+    initSponsorsPage();
     return;
   }
 

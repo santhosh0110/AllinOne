@@ -16,6 +16,8 @@ import {
 } from '../pwa/install-manager.js';
 import { clearRecentFiles } from '../recent-files.js';
 import { clearRecentSearches } from '../components/compact-search.js';
+import { createLanguageSelectorPanel } from '../components/language-modal.js';
+import { t, getCurrentLanguageMeta, onLanguageChange } from '../i18n/i18n.js';
 import { el, clearEl, showToast } from '../utils/dom.js';
 import { icon } from '../utils/icons.js';
 
@@ -38,8 +40,10 @@ export async function initSettingsPage() {
     }
   }
 
+  let renderSeq = 0;
+
   async function render() {
-    clearEl(host);
+    const seq = ++renderSeq;
     const themePref = getThemePreference();
     const lookPref = getLookPreference();
     const guidePrefs = getGuidePreferences();
@@ -49,16 +53,58 @@ export async function initSettingsPage() {
       isAppStandalone()
     );
     const swInfo = await inspectServiceWorker();
+    if (seq !== renderSeq) return;
+    clearEl(host);
+
+    // 0. Language & Region Selector Card
+    const langMeta = getCurrentLanguageMeta();
+    const langCard = el('article', { id: 'settings-language-card', class: 'card prose-card col-span-full' }, [
+      el('div', { class: 'section-header' }, [
+        el('div', {}, [
+          el('h2', { textContent: t('settingsLangTitle') }),
+          el('p', { textContent: t('settingsLangDesc') })
+        ]),
+        el('span', { class: 'badge badge-accent', textContent: `${t('settingsLangCurrent')}: ${langMeta.name} (${langMeta.shortCode})` })
+      ]),
+      createLanguageSelectorPanel({
+        onSelect: () => {
+          render();
+        }
+      })
+    ]);
 
     // 1. Theme & Color Studio Card
+    const darkModeBtn = el('button', {
+      type: 'button',
+      class: themePref === 'dark' ? 'btn btn-primary btn-sm' : 'btn btn-secondary btn-sm',
+      'aria-pressed': themePref === 'dark' ? 'true' : 'false',
+      onClick: () => {
+        setThemePreference('dark');
+        showToast('Switched to Dark Mode');
+        render();
+      }
+    }, [icon('Moon', { size: 15 }), el('span', { textContent: t('settingsDarkMode') })]);
+
+    const lightModeBtn = el('button', {
+      type: 'button',
+      class: themePref === 'light' ? 'btn btn-primary btn-sm' : 'btn btn-secondary btn-sm',
+      'aria-pressed': themePref === 'light' ? 'true' : 'false',
+      onClick: () => {
+        setThemePreference('light');
+        showToast('Switched to Light Mode');
+        render();
+      }
+    }, [icon('Sun', { size: 15 }), el('span', { textContent: t('settingsLightMode') })]);
+
     const modeSelect = el('select', { id: 'settings-theme-mode', class: 'select' }, [
-      el('option', { value: 'dark', selected: themePref === 'dark', textContent: 'Dark Mode' }),
-      el('option', { value: 'light', selected: themePref === 'light', textContent: 'Light Mode' }),
-      el('option', { value: 'system', selected: themePref === 'system', textContent: 'Follow System' })
+      el('option', { value: 'dark', selected: themePref === 'dark', textContent: t('settingsDarkMode') }),
+      el('option', { value: 'light', selected: themePref === 'light', textContent: t('settingsLightMode') }),
+      el('option', { value: 'system', selected: themePref === 'system', textContent: t('settingsFollowSystem') })
     ]);
     modeSelect.addEventListener('change', () => {
       const resolved = setThemePreference(modeSelect.value);
       showToast(`Appearance set to ${modeSelect.value} (${resolved})`);
+      render();
     });
 
     const auroraBtn = el('button', {
@@ -84,22 +130,23 @@ export async function initSettingsPage() {
     }, [icon('Palette', { size: 15 }), el('span', { textContent: 'Emerald Sky Studio (Navy & Emerald)' })]);
 
     const themeCard = el('article', { class: 'card prose-card' }, [
-      el('h2', { textContent: 'Theme & Color Studio' }),
-      el('p', { textContent: 'Switch dark/light mode and choose EverydayKit’s original Midnight Aurora or Emerald Sky Studio color system.' }),
+      el('h2', { textContent: t('settingsThemeTitle') }),
+      el('p', { textContent: t('settingsThemeDesc') }),
       el('div', { class: 'form-group' }, [
-        el('label', { for: 'settings-theme-mode', class: 'form-label', textContent: 'Appearance Mode' }),
+        el('label', { for: 'settings-theme-mode', class: 'form-label', textContent: t('settingsAppearanceLabel') }),
+        el('div', { class: 'tool-action-bar' }, [darkModeBtn, lightModeBtn]),
         modeSelect
       ]),
       el('div', { class: 'form-group' }, [
-        el('span', { class: 'form-label', textContent: 'Color Palette' }),
+        el('span', { class: 'form-label', textContent: t('settingsPaletteLabel') }),
         el('div', { class: 'tool-action-bar' }, [auroraBtn, emeraldBtn])
       ])
     ]);
 
     // 2. Install App (PWA & Offline) Card
     const installCard = el('article', { class: 'card prose-card' }, [
-      el('h2', { textContent: 'Install EverydayKit App (PWA)' }),
-      el('p', { textContent: `Detected platform: ${platform.label}. Install once to launch standalone and run compatible tools offline.` }),
+      el('h2', { textContent: t('settingsInstallTitle') }),
+      el('p', { textContent: `${platform.label}` }),
       el('div', { class: swInfo.active ? 'alert alert-success' : 'alert alert-info', textContent: swInfo.status }),
       el('ol', { class: 'steps-list' }, platform.steps.map((s) => el('li', { textContent: s }))),
       el('div', { class: 'tool-action-bar mt-2' }, [
@@ -108,7 +155,7 @@ export async function initSettingsPage() {
           type: 'button',
           class: 'btn btn-primary btn-sm',
           onClick: openInstallModal
-        }, [icon('Download', { size: 15 }), el('span', { textContent: platform.isStandalone ? 'Already Installed' : 'Install App / Guide' })]),
+        }, [icon('Download', { size: 15 }), el('span', { textContent: platform.isStandalone ? t('settingsAlreadyInstalled') : t('settingsInstallBtn') })]),
         el('button', {
           type: 'button',
           class: 'btn btn-secondary btn-sm',
@@ -121,14 +168,14 @@ export async function initSettingsPage() {
               showToast('Service Worker checks run on HTTP/HTTPS hosting.');
             }
           }
-        }, [icon('RefreshCw', { size: 15 }), el('span', { textContent: 'Check Updates' })])
+        }, [icon('RefreshCw', { size: 15 }), el('span', { textContent: t('settingsCheckUpdates') })])
       ])
     ]);
 
-    // 3. AI Guide Character Preferences (Ava & Alex on Right Side)
+    // 3. AI Guide Character Preferences (Nila & Santo on Right Side)
     const charSel = el('select', { id: 'settings-guide-char', class: 'select' }, [
-      el('option', { value: 'ava', selected: guidePrefs.character === 'ava', textContent: `Ava — ${GUIDE_CHARACTER_PROFILES.ava.appearance}` }),
-      el('option', { value: 'alex', selected: guidePrefs.character === 'alex', textContent: `Alex — ${GUIDE_CHARACTER_PROFILES.alex.appearance}` })
+      el('option', { value: 'nila', selected: guidePrefs.character === 'nila', textContent: `Nila — ${GUIDE_CHARACTER_PROFILES.nila.appearance}` }),
+      el('option', { value: 'santo', selected: guidePrefs.character === 'santo', textContent: `Santo — ${GUIDE_CHARACTER_PROFILES.santo.appearance}` })
     ]);
     charSel.addEventListener('change', () => {
       saveGuidePreferences({ character: charSel.value });
@@ -158,24 +205,24 @@ export async function initSettingsPage() {
     });
 
     const guideCard = el('article', { class: 'card prose-card' }, [
-      el('h2', { textContent: '3D AI Guide (Right Corner)' }),
-      el('p', { textContent: 'Choose Ava or Alex, toggle walking/skeletal 3D animations, or hide the virtual assistant completely.' }),
+      el('h2', { textContent: t('settingsGuideTitle') }),
+      el('p', { textContent: t('settingsGuideDesc') }),
       el('div', { class: 'form-group' }, [
-        el('label', { for: 'settings-guide-char', class: 'form-label', textContent: 'Guide Character' }),
+        el('label', { for: 'settings-guide-char', class: 'form-label', textContent: t('settingsGuideChar') }),
         charSel
       ]),
       el('div', { class: 'form-group' }, [
-        el('label', { for: 'settings-guide-intensity', class: 'form-label', textContent: 'Animation Intensity' }),
+        el('label', { for: 'settings-guide-intensity', class: 'form-label', textContent: t('settingsGuideIntensity') }),
         intensitySel
       ]),
-      el('label', { class: 'checkbox-row' }, [guideEnableCheck, el('span', { textContent: 'Show AI Guide on website' })]),
-      el('label', { class: 'checkbox-row' }, [animEnableCheck, el('span', { textContent: 'Enable 3D walking & skeletal animations' })])
+      el('label', { class: 'checkbox-row' }, [guideEnableCheck, el('span', { textContent: t('settingsGuideShow') })]),
+      el('label', { class: 'checkbox-row' }, [animEnableCheck, el('span', { textContent: t('settingsGuideAnim') })])
     ]);
 
     // 4. Local Cache & Privacy Maintenance Card
     const storageCard = el('article', { class: 'card prose-card' }, [
-      el('h2', { textContent: 'Local Storage & Offline Cache' }),
-      el('p', { textContent: 'Your files and tool inputs never leave this browser. Clear local history or refresh cached app files anytime.' }),
+      el('h2', { textContent: t('settingsStorageTitle') }),
+      el('p', { textContent: t('settingsStorageDesc') }),
       el('div', { class: 'tool-action-bar' }, [
         el('button', {
           type: 'button',
@@ -185,7 +232,7 @@ export async function initSettingsPage() {
             clearRecentSearches();
             showToast('Cleared local recent files & search history');
           }
-        }, [icon('Trash2', { size: 15 }), el('span', { textContent: 'Clear Recent History' })]),
+        }, [icon('Trash2', { size: 15 }), el('span', { textContent: t('settingsClearRecent') })]),
         el('button', {
           type: 'button',
           class: 'btn btn-secondary btn-sm',
@@ -198,12 +245,16 @@ export async function initSettingsPage() {
               showToast('Cache Storage not available in this context.');
             }
           }
-        }, [icon('RotateCcw', { size: 15 }), el('span', { textContent: 'Clear Offline Cache' })])
+        }, [icon('RotateCcw', { size: 15 }), el('span', { textContent: t('settingsClearCache') })])
       ])
     ]);
 
-    host.append(themeCard, installCard, guideCard, storageCard);
+    host.append(langCard, themeCard, installCard, guideCard, storageCard);
   }
+
+  onLanguageChange(() => {
+    render();
+  });
 
   await render();
 }

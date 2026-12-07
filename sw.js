@@ -4,7 +4,7 @@
  * - Progressively caches visited tool HTML pages & modules (avoids downloading all 446 tools at install)
  * - NEVER caches /api/*, /owner/*, non-GET requests, blob:, or user-uploaded files
  */
-const CACHE_VERSION = 'v3.0.0';
+const CACHE_VERSION = 'v3.1.0';
 const SHELL_CACHE = 'everydaykit-shell-' + CACHE_VERSION;
 const RUNTIME_CACHE = 'everydaykit-tools-' + CACHE_VERSION;
 
@@ -23,9 +23,17 @@ const SHELL_ASSETS = [
   './css/themes.css',
   './css/layout.css',
   './css/components.css',
+  './css/components/language-modal.css',
   './css/responsive.css',
   './js/theme-init.js',
   './js/app.js',
+  './js/i18n/languages.js',
+  './js/i18n/translations-base.js',
+  './js/i18n/locales-asian.js',
+  './js/i18n/locales-middle-east.js',
+  './js/i18n/locales-european.js',
+  './js/i18n/i18n.js',
+  './js/components/language-modal.js',
   './assets/vendor/lucide.esm.js'
 ];
 

@@ -1,5 +1,6 @@
 import { resolvePath } from '../router.js';
 import { isFavorite, toggleFavorite } from '../favorites.js';
+import { t } from '../i18n/i18n.js';
 import { el, showToast } from '../utils/dom.js';
 import { icon } from '../utils/icons.js';
 
@@ -10,18 +11,18 @@ export function createToolCard(tool) {
     type: 'button',
     class: 'fav-toggle',
     'aria-pressed': fav ? 'true' : 'false',
-    'aria-label': fav ? `Remove ${tool.name} from favorites` : `Add ${tool.name} to favorites`,
-    title: fav ? 'Remove from favorites' : 'Add to favorites',
+    'aria-label': fav ? `${t('toolFavorited')}: ${tool.name}` : `${t('toolAddFav')}: ${tool.name}`,
+    title: fav ? t('toolFavorited') : t('toolAddFav'),
     onClick: (e) => {
       e.preventDefault();
       e.stopPropagation();
       const { added } = toggleFavorite(tool.id);
       favBtn.setAttribute('aria-pressed', added ? 'true' : 'false');
-      favBtn.setAttribute('aria-label', added ? `Remove ${tool.name} from favorites` : `Add ${tool.name} to favorites`);
+      favBtn.setAttribute('aria-label', added ? `${t('toolFavorited')}: ${tool.name}` : `${t('toolAddFav')}: ${tool.name}`);
       window.dispatchEvent(new CustomEvent('everydaykit:analytics-event', {
         detail: { name: added ? 'favorite_added' : 'favorite_removed', props: { toolId: tool.id } }
       }));
-      showToast(added ? `Pinned ${tool.name} to Favorites` : `Removed ${tool.name} from Favorites`);
+      showToast(added ? `${t('toolFavorited')}: ${tool.name}` : `${tool.name}`);
     }
   }, icon('Star', { size: 16 }));
 
@@ -38,14 +39,14 @@ export function createToolCard(tool) {
       el('div', { class: 'tool-icon-box' }, icon(tool.icon, { size: 20 })),
       el('div', { class: 'tool-action-bar' }, [
         tool.popular
-          ? el('span', { class: 'badge badge-trending', title: 'Popular tool' }, [
+          ? el('span', { class: 'badge badge-trending', title: t('badgePopular') }, [
               icon('Flame', { size: 12 }),
-              el('span', { textContent: 'Popular' })
+              el('span', { textContent: t('badgePopular') })
             ])
           : (tool.trending
-              ? el('span', { class: 'badge badge-accent', title: 'Trending tool' }, [
+              ? el('span', { class: 'badge badge-accent', title: t('badgeTrending') }, [
                   icon('TrendingUp', { size: 12 }),
-                  el('span', { textContent: 'Trending' })
+                  el('span', { textContent: t('badgeTrending') })
                 ])
               : null),
         favBtn
@@ -54,12 +55,12 @@ export function createToolCard(tool) {
     el('h3', { class: 'tool-card-title' }, titleLink),
     el('p', { class: 'tool-card-desc', textContent: tool.description }),
     tags.length > 0
-      ? el('div', { class: 'tool-card-tags' }, tags.map((t) => el('span', { class: 'tag-pill', textContent: `#${t}` })))
+      ? el('div', { class: 'tool-card-tags' }, tags.map((tag) => el('span', { class: 'tag-pill', textContent: `#${tag}` })))
       : null,
     el('div', { class: 'tool-card-meta' }, [
       el('span', { class: 'badge', textContent: tool.categoryLabel }),
       el('span', { class: 'hero-trust-item' }, [
-        'Open',
+        t('cardOpen'),
         icon('ArrowRight', { size: 14 })
       ])
     ])

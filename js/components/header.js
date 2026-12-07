@@ -2,22 +2,32 @@ import { SITE_CONFIG } from '../../config/site-config.js';
 import { PUBLIC_TOOLS } from '../../config/tool-registry.js';
 import { getFavoriteIds } from '../favorites.js';
 import { resolvePath } from '../router.js';
-import { resolveTheme, toggleTheme } from '../theme.js';
 import { openSearchModal } from '../search.js';
-import { openInstallModal, isAppStandalone } from '../pwa/install-manager.js';
-import { el, clearEl, showToast } from '../utils/dom.js';
+import { openLanguageModal } from './language-modal.js';
+import { t, getCurrentLanguageMeta } from '../i18n/i18n.js';
+import { el, clearEl } from '../utils/dom.js';
 import { icon } from '../utils/icons.js';
+
+let headerAbortController = null;
 
 export function mountHeader(activeNav = '') {
   const host = document.getElementById('site-header');
   if (!host) return;
+  if (headerAbortController) {
+    headerAbortController.abort();
+  }
+  headerAbortController = new AbortController();
+  const { signal } = headerAbortController;
+
   clearEl(host);
 
+  const langMeta = getCurrentLanguageMeta();
+
   const navItems = [
-    { id: 'home', label: 'Home', href: resolvePath('index.html'), iconName: 'Home' },
+    { id: 'home', label: t('navHome'), href: resolvePath('index.html'), iconName: 'Home' },
     {
       id: 'calculators',
-      label: 'Calculators',
+      label: t('navCalculators'),
       href: resolvePath('pages/calculators.html'),
       iconName: 'Calculator',
       children: [
@@ -31,7 +41,7 @@ export function mountHeader(activeNav = '') {
     },
     {
       id: 'converters',
-      label: 'Converters',
+      label: t('navConverters'),
       href: resolvePath('pages/converters.html'),
       iconName: 'ArrowLeftRight',
       children: [
@@ -43,7 +53,7 @@ export function mountHeader(activeNav = '') {
     },
     {
       id: 'document-tools',
-      label: 'Document Tools',
+      label: t('navDocumentTools'),
       href: resolvePath('pages/document-tools.html'),
       iconName: 'FileSpreadsheet',
       children: [
@@ -57,7 +67,7 @@ export function mountHeader(activeNav = '') {
     },
     {
       id: 'pdf-tools',
-      label: 'PDF Tools',
+      label: t('navPdfTools'),
       href: resolvePath('pages/pdf-tools.html'),
       iconName: 'FileText',
       children: [
@@ -71,7 +81,7 @@ export function mountHeader(activeNav = '') {
     },
     {
       id: 'image-tools',
-      label: 'Image Tools',
+      label: t('navImageTools'),
       href: resolvePath('pages/image-tools.html'),
       iconName: 'Image',
       children: [
@@ -85,7 +95,7 @@ export function mountHeader(activeNav = '') {
     },
     {
       id: 'business-tools',
-      label: 'Business Tools',
+      label: t('navBusinessTools'),
       href: resolvePath('pages/business-tools.html'),
       iconName: 'Store',
       children: [
@@ -97,7 +107,7 @@ export function mountHeader(activeNav = '') {
     },
     {
       id: 'productivity',
-      label: 'Productivity',
+      label: t('navProductivity'),
       href: resolvePath('pages/productivity.html'),
       iconName: 'CheckSquare',
       children: [
@@ -107,7 +117,7 @@ export function mountHeader(activeNav = '') {
         { label: 'Meeting & Schedule Planners', href: `${resolvePath('pages/productivity.html')}#meeting-schedule`, iconName: 'CalendarRange' }
       ]
     },
-    { id: 'all-tools', label: 'All Tools', href: resolvePath('pages/all-tools.html'), iconName: 'Grid' }
+    { id: 'all-tools', label: t('navAllTools'), href: resolvePath('pages/all-tools.html'), iconName: 'Grid' }
   ];
 
   const brand = el('a', {
@@ -159,14 +169,14 @@ export function mountHeader(activeNav = '') {
     if (openDropdownWrap && !openDropdownWrap.contains(e.target)) {
       closeActiveDropdown();
     }
-  });
+  }, { signal });
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && openDropdownWrap) {
       const btnToFocus = openChevronBtn;
       closeActiveDropdown();
       if (btnToFocus) btnToFocus.focus();
     }
-  });
+  }, { signal });
 
   const desktopNav = el('nav', { class: 'nav-desktop', 'aria-label': 'Primary navigation' },
     navItems.map((item) => {
@@ -234,13 +244,25 @@ export function mountHeader(activeNav = '') {
   const searchTrigger = el('button', {
     type: 'button',
     class: 'header-search-trigger',
-    'aria-label': 'Global search (Ctrl+K)',
-    title: `Search ${PUBLIC_TOOLS.length} tools (Ctrl+K)`,
+    'aria-label': `${t('heroSearchCta')} (Ctrl+K)`,
+    title: `${t('heroSearchCta')} ${PUBLIC_TOOLS.length} (Ctrl+K)`,
     onClick: openSearchModal
   }, [
     icon('Search', { size: 16 }),
-    el('span', { class: 'header-search-label', textContent: 'Search...' }),
+    el('span', { class: 'header-search-label', textContent: t('navSearchBtn') }),
     el('kbd', { class: 'kbd-hint', textContent: 'Ctrl+K' })
+  ]);
+
+  const langBtn = el('button', {
+    id: 'header-lang-btn',
+    type: 'button',
+    class: 'header-lang-btn',
+    'aria-label': `${t('langButtonLabel')}: ${langMeta.name} (${langMeta.shortCode})`,
+    title: `${t('langModalTitle')} (${langMeta.name})`,
+    onClick: openLanguageModal
+  }, [
+    icon('Globe', { size: 15 }),
+    el('span', { class: 'header-lang-code', textContent: langMeta.shortCode })
   ]);
 
   const favCountEl = el('span', { class: 'header-fav-count', textContent: String(getFavoriteIds().length) });
@@ -248,68 +270,23 @@ export function mountHeader(activeNav = '') {
     href: resolvePath('pages/favorites.html'),
     class: 'header-fav-btn',
     'aria-current': activeNav === 'favorites' ? 'page' : null,
-    'aria-label': 'Saved favorites',
-    title: 'Saved Favorites'
+    'aria-label': t('navFavorites'),
+    title: t('navFavorites')
   }, [
     icon('Star', { size: 15 }),
     favCountEl
   ]);
   window.addEventListener('everydaykit:favorites-changed', () => {
     favCountEl.textContent = String(getFavoriteIds().length);
-  });
-
-  const themeBtn = el('button', {
-    type: 'button',
-    class: 'icon-btn',
-    'aria-label': 'Toggle color theme',
-    title: 'Toggle light/dark theme (Shift+T)'
-  });
-
-  function syncThemeIcon() {
-    clearEl(themeBtn);
-    const current = resolveTheme();
-    const nextLabel = current === 'dark' ? 'Switch to light mode' : 'Switch to dark mode';
-    themeBtn.setAttribute('aria-label', nextLabel);
-    themeBtn.appendChild(icon(current === 'dark' ? 'Sun' : 'Moon', { size: 17 }));
-  }
-
-  themeBtn.addEventListener('click', () => {
-    const next = toggleTheme();
-    syncThemeIcon();
-    showToast(`Switched to ${next} theme`);
-  });
-  window.addEventListener('everydaykit:theme-changed', syncThemeIcon);
-  syncThemeIcon();
-
-  const installBtn = isAppStandalone()
-    ? null
-    : el('button', {
-      id: 'install-app-btn',
-      type: 'button',
-      class: 'install-app-btn',
-      'aria-label': 'Install EverydayKit App',
-      title: 'Install EverydayKit App (Windows, macOS, Android, iOS)',
-      onClick: openInstallModal
-    }, [
-      icon('Download', { size: 15 }),
-      el('span', { class: 'install-app-label', textContent: 'Install App' })
-    ]);
-
-  const localPill = el('span', {
-    class: 'header-local-pill',
-    title: '100% browser-local processing — files never leave your device'
-  }, [
-    el('span', { class: 'header-local-dot', 'aria-hidden': 'true' }),
-    el('span', { textContent: 'LOCAL' })
-  ]);
+  }, { signal });
 
   const settingsLink = el('a', {
     id: 'header-settings-link',
     href: resolvePath('pages/settings.html'),
     class: 'icon-btn',
     'aria-current': activeNav === 'settings' ? 'page' : null,
-    'aria-label': 'Settings — Theme Studio, Install App & AI Guide',
-    title: 'Settings, Theme Studio & App Install'
+    'aria-label': t('navSettingsFull'),
+    title: t('navSettingsFull')
   }, icon('Settings', { size: 17 }));
 
   let drawerBackdrop = null;
@@ -406,7 +383,18 @@ export function mountHeader(activeNav = '') {
           'aria-current': activeNav === 'favorites' ? 'page' : null
         }, [
           icon('Star', { size: 17 }),
-          el('span', { textContent: `Favorites (${getFavoriteIds().length})` })
+          el('span', { textContent: `${t('navFavorites')} (${getFavoriteIds().length})` })
+        ]),
+        el('button', {
+          type: 'button',
+          class: 'mobile-nav-link',
+          onClick: () => {
+            closeMobileMenu();
+            openLanguageModal();
+          }
+        }, [
+          icon('Globe', { size: 17 }),
+          el('span', { textContent: `${t('langButtonLabel')}: ${langMeta.name}` })
         ]),
         el('a', {
           href: resolvePath('pages/settings.html'),
@@ -414,14 +402,23 @@ export function mountHeader(activeNav = '') {
           'aria-current': activeNav === 'settings' ? 'page' : null
         }, [
           icon('Settings', { size: 17 }),
-          el('span', { textContent: 'Settings, Theme & Install' })
+          el('span', { textContent: t('navSettingsFull') })
+        ]),
+        el('a', {
+          href: resolvePath('pages/sponsors.html'),
+          class: 'mobile-nav-link',
+          'aria-current': activeNav === 'sponsors' ? 'page' : null
+        }, [
+          icon('Building2', { size: 17 }),
+          el('span', { textContent: t('navSponsors') })
         ]),
         el('a', {
           href: resolvePath('pages/support.html'),
-          class: 'mobile-nav-link'
+          class: 'mobile-nav-link',
+          'aria-current': activeNav === 'support' ? 'page' : null
         }, [
           icon('Heart', { size: 17 }),
-          el('span', { textContent: 'Support Us' })
+          el('span', { textContent: t('navSupport') })
         ])
       ])
     ]);
@@ -436,9 +433,10 @@ export function mountHeader(activeNav = '') {
   }
 
   const menuBtn = el('button', {
+    id: 'mobile-menu-btn',
     type: 'button',
     class: 'icon-btn mobile-menu-btn',
-    'aria-label': 'Open navigation menu',
+    'aria-label': t('navMenuOpen'),
     'aria-expanded': 'false',
     onClick: openMobileMenu
   }, icon('Menu', { size: 18 }));
@@ -447,12 +445,10 @@ export function mountHeader(activeNav = '') {
     brand,
     desktopNav,
     el('div', { class: 'header-actions' }, [
-      localPill,
       searchTrigger,
+      langBtn,
       favLink,
-      installBtn,
       settingsLink,
-      themeBtn,
       menuBtn
     ])
   ]);
@@ -460,9 +456,10 @@ export function mountHeader(activeNav = '') {
   host.appendChild(inner);
 
   // Mobile Bottom Quick Bar (< 768px) inspired by mobile utility workbench
-  let bottomBar = document.getElementById('mobile-bottom-bar');
-  if (!bottomBar && typeof document !== 'undefined' && document.body) {
-    bottomBar = el('nav', {
+  const existingBottomBar = document.getElementById('mobile-bottom-bar');
+  if (existingBottomBar) existingBottomBar.remove();
+  if (typeof document !== 'undefined' && document.body) {
+    const bottomBar = el('nav', {
       id: 'mobile-bottom-bar',
       class: 'mobile-bottom-bar',
       'aria-label': 'Mobile quick navigation'
@@ -473,7 +470,7 @@ export function mountHeader(activeNav = '') {
         'aria-current': activeNav === 'home' ? 'page' : null
       }, [
         el('span', { class: 'mobile-bottom-icon' }, icon('Home', { size: 18 })),
-        el('span', { textContent: 'Home' })
+        el('span', { textContent: t('navHome') })
       ]),
       el('a', {
         href: resolvePath('pages/all-tools.html'),
@@ -481,16 +478,16 @@ export function mountHeader(activeNav = '') {
         'aria-current': activeNav === 'all-tools' ? 'page' : null
       }, [
         el('span', { class: 'mobile-bottom-icon' }, icon('Grid', { size: 18 })),
-        el('span', { textContent: 'Browse' })
+        el('span', { textContent: t('navBrowse') })
       ]),
       el('button', {
         type: 'button',
         class: 'mobile-bottom-item is-primary',
-        'aria-label': 'Open quick search',
+        'aria-label': t('heroSearchCta'),
         onClick: openSearchModal
       }, [
         el('span', { class: 'mobile-bottom-icon' }, icon('Search', { size: 18 })),
-        el('span', { textContent: 'Search' })
+        el('span', { textContent: t('heroSearchCta') })
       ]),
       el('a', {
         href: resolvePath('pages/pdf-tools.html'),
@@ -498,7 +495,7 @@ export function mountHeader(activeNav = '') {
         'aria-current': activeNav === 'pdf-tools' ? 'page' : null
       }, [
         el('span', { class: 'mobile-bottom-icon' }, icon('FileText', { size: 18 })),
-        el('span', { textContent: 'PDF' })
+        el('span', { textContent: t('navPdfShort') })
       ]),
       el('a', {
         href: resolvePath('pages/favorites.html'),
@@ -506,7 +503,7 @@ export function mountHeader(activeNav = '') {
         'aria-current': activeNav === 'favorites' ? 'page' : null
       }, [
         el('span', { class: 'mobile-bottom-icon' }, icon('Star', { size: 18 })),
-        el('span', { textContent: 'Saved' })
+        el('span', { textContent: t('navSaved') })
       ])
     ]);
     document.body.appendChild(bottomBar);

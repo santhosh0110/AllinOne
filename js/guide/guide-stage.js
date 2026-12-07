@@ -18,7 +18,7 @@ function prefersReducedMotion() {
 }
 
 function buildFallbackPortraitSvg(characterId) {
-  const isAva = characterId === 'ava';
+  const isNila = characterId === 'nila' || characterId === 'ava';
   const svgNs = 'http://www.w3.org/2000/svg';
   const svg = document.createElementNS(svgNs, 'svg');
   svg.setAttribute('viewBox', '0 0 80 80');
@@ -41,16 +41,16 @@ function buildFallbackPortraitSvg(characterId) {
     node('rect', { x: 17, y: 31, width: 6, height: 12, rx: 3, fill: '#8B72F8' }),
     node('rect', { x: 57, y: 31, width: 6, height: 12, rx: 3, fill: '#8B72F8' }),
     // Hair & face
-    node('circle', { cx: 40, cy: 34, r: 15, fill: isAva ? '#F2C2A2' : '#E5B391' }),
+    node('circle', { cx: 40, cy: 34, r: 15, fill: isNila ? '#F2C2A2' : '#E5B391' }),
     node('path', {
-      d: isAva ? 'M23 36 Q24 16 40 16 Q56 16 57 36 Q52 24 40 24 Q28 24 23 36 Z' : 'M25 30 Q28 16 42 16 Q54 16 55 28 Q45 21 25 30 Z',
-      fill: isAva ? '#5C3A21' : '#1E1C24'
+      d: isNila ? 'M23 36 Q24 16 40 16 Q56 16 57 36 Q52 24 40 24 Q28 24 23 36 Z' : 'M25 30 Q28 16 42 16 Q54 16 55 28 Q45 21 25 30 Z',
+      fill: isNila ? '#5C3A21' : '#1E1C24'
     }),
-    // Glasses (Round for Ava, Rectangular for Alex)
-    isAva
+    // Glasses (Round for Nila, Rectangular for Santo)
+    isNila
       ? node('circle', { cx: 34, cy: 35, r: 4.5, fill: 'none', stroke: '#111318', 'stroke-width': 1.6 })
       : node('rect', { x: 29, y: 31, width: 9, height: 6, rx: 1.5, fill: 'none', stroke: '#111318', 'stroke-width': 1.6 }),
-    isAva
+    isNila
       ? node('circle', { cx: 46, cy: 35, r: 4.5, fill: 'none', stroke: '#111318', 'stroke-width': 1.6 })
       : node('rect', { x: 42, y: 31, width: 9, height: 6, rx: 1.5, fill: 'none', stroke: '#111318', 'stroke-width': 1.6 }),
     node('line', { x1: 38.5, y1: 35, x2: 41.5, y2: 35, stroke: '#111318', 'stroke-width': 1.5 })
@@ -130,7 +130,7 @@ export function initGuideStage({ onOpenAssistant, onStateChange } = {}) {
 
   function syncLauncher() {
     clearEl(launcherBtn);
-    const prof = GUIDE_CHARACTER_PROFILES[prefs.character] || GUIDE_CHARACTER_PROFILES.ava;
+    const prof = GUIDE_CHARACTER_PROFILES[prefs.character] || GUIDE_CHARACTER_PROFILES.nila;
     launcherBtn.append(
       icon('Bot', { size: 16 }),
       el('span', { textContent: `Ask ${prof.name}` })
@@ -240,7 +240,7 @@ export function initGuideStage({ onOpenAssistant, onStateChange } = {}) {
       return;
     }
 
-    const prof = GUIDE_CHARACTER_PROFILES[characterId] || GUIDE_CHARACTER_PROFILES.ava;
+    const prof = GUIDE_CHARACTER_PROFILES[characterId] || GUIDE_CHARACTER_PROFILES.nila;
     const url = resolvePath(prof.modelPath);
     try {
       const gltf = await threeRuntime.loader.loadAsync(url);
@@ -388,7 +388,7 @@ export function initGuideStage({ onOpenAssistant, onStateChange } = {}) {
       const greeted = sessionStorage.getItem('everydaykit_guide_greeted');
       if (!greeted && prefs.enabled) {
         sessionStorage.setItem('everydaykit_guide_greeted', '1');
-        const prof = GUIDE_CHARACTER_PROFILES[prefs.character] || GUIDE_CHARACTER_PROFILES.ava;
+        const prof = GUIDE_CHARACTER_PROFILES[prefs.character] || GUIDE_CHARACTER_PROFILES.nila;
         setTimeout(() => {
           playState('greet', `Hi! I'm ${prof.name}. Ask me to find a tool, fill a form, or guide PDFs!`);
         }, 1200);

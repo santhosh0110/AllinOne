@@ -1,4 +1,6 @@
 User-agent: *
 Allow: /
+Disallow: /owner/
+Disallow: /api/
 
-Sitemap: https://everydaykit.example/sitemap.xml
+Sitemap: https://everydaykit.pages.dev/sitemap.xml

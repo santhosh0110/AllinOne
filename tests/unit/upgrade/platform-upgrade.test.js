@@ -40,7 +40,7 @@ function createMemStorage() {
   });
 }
 
-test('Module 2: Ava & Alex GLB binary assets exist with valid glTF magic header and 9 animations', () => {
+test('Module 2: Santo & Nila GLB binary assets exist with valid glTF magic header and 9 animations', () => {
   for (const name of ['ava.glb', 'alex.glb']) {
     const buf = fs.readFileSync(resolve('assets/models', name));
     assert.ok(buf.length > 50000, `${name} unexpectedly small`);
@@ -57,11 +57,12 @@ test('Module 2: Ava & Alex GLB binary assets exist with valid glTF magic header 
 
 test('Module 2: GuideStateMachine transitions safely, clamps coordinates away from top navbar & saves prefs', () => {
   const store = createMemStorage();
-  const prefs = saveGuidePreferences({ character: 'alex', intensity: 'high', animationsEnabled: false }, store);
-  assert.equal(prefs.character, 'alex');
+  const prefs = saveGuidePreferences({ character: 'santo', intensity: 'high', animationsEnabled: false }, store);
+  assert.equal(prefs.character, 'santo');
   assert.equal(prefs.intensity, 'high');
   assert.equal(prefs.animationsEnabled, false);
-  assert.equal(getGuidePreferences(store).character, 'alex');
+  assert.equal(getGuidePreferences(store).character, 'santo');
+  assert.equal(saveGuidePreferences({ character: 'alex' }, store).character, 'santo');
 
   const sm = new GuideStateMachine(prefs);
   assert.equal(sm.transition('walk'), true);
@@ -167,11 +168,12 @@ test('Module 7: Verified PDF (page slicing), DOCX, XLSX & PPTX document export b
 test('Module 9: Worker /api/assistant & owner settings sanitizer protect secrets and reject unsafe inputs', async () => {
   const sanitized = sanitizeOwnerSettings({
     aiProvider: 'invalid-provider',
-    defaultGuide: 'alex',
+    defaultGuide: 'santo',
     buyMeACoffeeUrl: 'http://insecure.example'
   });
   assert.equal(sanitized.aiProvider, 'gemini');
-  assert.equal(sanitized.defaultGuide, 'alex');
+  assert.equal(sanitized.defaultGuide, 'santo');
+  assert.equal(sanitizeOwnerSettings({ defaultGuide: 'ava' }).defaultGuide, 'nila');
   assert.equal(sanitized.buyMeACoffeeUrl, 'https://buymeacoffee.com/santhosh01l');
 
   const resPublic = await workerApi.fetch(new Request('https://everydaykit.example/api/settings/public'), {});
@@ -191,4 +193,154 @@ test('Module 9: Worker /api/assistant & owner settings sanitizer protect secrets
 
   const resOwnerSettings = await workerApi.fetch(new Request('https://everydaykit.example/api/owner/settings', { method: 'PUT' }), {});
   assert.equal(resOwnerSettings.status, 401);
+});
+
+test('Module 10: Live visitor metrics API, Pages _worker.js router, and SEO sitemap/robots readiness', async () => {
+  const visitors = new Map();
+  const counters = new Map();
+
+  const mockDb = {
+    prepare(sql) {
+      return {
+        bind(...args) {
+          return {
+            async run() {
+              if (sql.includes('INSERT INTO active_visitors')) {
+                visitors.set(args[0], { pagePath: args[1], lastSeenEpoch: args[2] });
+              } else if (sql.includes('DELETE FROM active_visitors')) {
+                for (const [k, v] of visitors.entries()) {
+                  if (v.lastSeenEpoch < args[0]) visitors.delete(k);
+                }
+              }
+              return { success: true };
+            },
+            async first() {
+              if (sql.includes('COUNT(*) as cnt')) {
+                let cnt = 0;
+                for (const v of visitors.values()) {
+                  if (v.lastSeenEpoch >= args[0]) cnt += 1;
+                }
+                return { cnt };
+              }
+              return null;
+            }
+          };
+        },
+        async run() {
+          if (sql.includes("INSERT INTO site_counters (key, value) VALUES ('total_sessions'")) {
+            counters.set('total_sessions', (counters.get('total_sessions') || 0) + 1);
+          }
+          return { success: true };
+        },
+        async first() {
+          if (sql.includes("key = 'total_sessions'")) {
+            return { value: counters.get('total_sessions') || 0 };
+          }
+          return null;
+        }
+      };
+    }
+  };
+
+  const pingRes = await workerApi.fetch(
+    new Request('https://everydaykit.pages.dev/api/metrics/ping', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ sessionToken: 'sess_test_123456', pagePath: '/', isNewSession: true })
+    }),
+    { DB: mockDb }
+  );
+  const pingJson = await pingRes.json();
+  assert.equal(pingRes.status, 200);
+  assert.equal(pingJson.mode, 'd1-live');
+  assert.equal(pingJson.activeUsers, 1);
+  assert.equal(pingJson.totalSessions, 1);
+
+  const countRes = await workerApi.fetch(new Request('https://everydaykit.pages.dev/api/metrics/visitors'), { DB: mockDb });
+  const countJson = await countRes.json();
+  assert.equal(countJson.activeUsers, 1);
+  assert.equal(countJson.totalSessions, 1);
+
+  const noDbRes = await workerApi.fetch(new Request('https://everydaykit.pages.dev/api/metrics/visitors'), {});
+  const noDbJson = await noDbRes.json();
+  assert.equal(noDbJson.mode, 'edge-no-db');
+  assert.equal(noDbJson.activeUsers, null);
+
+  const { default: pagesWorker } = await import('../../../_worker.js');
+  const assetRes = await pagesWorker.fetch(new Request('https://everydaykit.pages.dev/index.html'), {
+    ASSETS: {
+      async fetch() {
+        return new Response('asset-ok', { status: 200 });
+      }
+    }
+  });
+  assert.equal(await assetRes.text(), 'asset-ok');
+
+  const sitemapXml = fs.readFileSync(resolve('sitemap.xml'), 'utf8');
+  assert.match(sitemapXml, /https:\/\/everydaykit\.pages\.dev\//);
+  assert.match(sitemapXml, /<priority>1\.0<\/priority>/);
+  assert.match(sitemapXml, /<priority>0\.8<\/priority>/);
+
+  const robotsTxt = fs.readFileSync(resolve('robots.txt'), 'utf8');
+  assert.match(robotsTxt, /Disallow:\s*\/owner\//);
+  assert.match(robotsTxt, /Sitemap:\s*https:\/\/everydaykit\.pages\.dev\/sitemap\.xml/);
+});
+
+test('Module 11: Multi-region localization covers Asian, Middle East (RTL) & European languages with fallback & persistence', async () => {
+  const {
+    SUPPORTED_LANGUAGES,
+    LANGUAGE_REGIONS,
+    getLanguageMeta,
+    normalizeLanguageCode,
+    getLanguagesByRegion,
+    detectBrowserLanguage,
+    setLanguage,
+    getCurrentLanguage,
+    t
+  } = await import('../../../js/i18n/i18n.js');
+
+  assert.equal(SUPPORTED_LANGUAGES.length, 21);
+  assert.equal(LANGUAGE_REGIONS.length, 4);
+
+  const asian = getLanguagesByRegion('asian').map((l) => l.code);
+  assert.deepEqual(asian, ['hi', 'ta', 'zh', 'ja', 'ko', 'id', 'th', 'vi']);
+
+  const middleEast = getLanguagesByRegion('middle-east').map((l) => l.code);
+  assert.deepEqual(middleEast, ['ar', 'he', 'fa', 'tr']);
+
+  const european = getLanguagesByRegion('european').map((l) => l.code);
+  assert.deepEqual(european, ['es', 'fr', 'de', 'it', 'pt', 'nl', 'pl', 'ru']);
+
+  // Middle East RTL verification
+  assert.equal(getLanguageMeta('ar').dir, 'rtl');
+  assert.equal(getLanguageMeta('he').dir, 'rtl');
+  assert.equal(getLanguageMeta('fa').dir, 'rtl');
+  assert.equal(getLanguageMeta('tr').dir, 'ltr');
+
+  // Locale normalization & browser language detection
+  assert.equal(normalizeLanguageCode('zh-CN'), 'zh');
+  assert.equal(normalizeLanguageCode('fr-FR'), 'fr');
+  assert.equal(normalizeLanguageCode('ar_AE'), 'ar');
+  assert.equal(normalizeLanguageCode('unknown-xx'), 'en');
+  assert.equal(detectBrowserLanguage({ languages: ['ta-IN', 'en-US'] }), 'ta');
+  assert.equal(detectBrowserLanguage({ language: 'de-DE' }), 'de');
+
+  // Switching language updates active lookup, variable interpolation, and fallback cleanly
+  setLanguage('hi', { applyDom: false, emitEvent: false });
+  assert.equal(getCurrentLanguage(), 'hi');
+  assert.equal(t('navHome'), 'होम');
+  assert.equal(t('heroExploreCta', { count: 550 }), '550 टूल देखें');
+
+  setLanguage('ar', { applyDom: false, emitEvent: false });
+  assert.equal(getCurrentLanguage(), 'ar');
+  assert.equal(t('navHome'), 'الرئيسية');
+
+  setLanguage('fr', { applyDom: false, emitEvent: false });
+  assert.equal(getCurrentLanguage(), 'fr');
+  assert.equal(t('navHome'), 'Accueil');
+
+  // Restore English default
+  setLanguage('en', { applyDom: false, emitEvent: false });
+  assert.equal(getCurrentLanguage(), 'en');
+  assert.equal(t('navHome'), 'Home');
 });

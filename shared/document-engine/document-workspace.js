@@ -138,6 +138,10 @@ export function mountDocumentGenerator(toolId, schema) {
     }
     const computed = computeCurrent();
     renderDocumentPreview(previewHost, { schema, state, computed, layout });
+    const sizeLabel = layout.pageSize === 'receipt' ? '80mm Receipt' : String(layout.pageSize || 'a4').toUpperCase();
+    const orientLabel = layout.orientation === 'landscape' ? 'Landscape' : 'Portrait';
+    previewMetaBadge.textContent = `${sizeLabel} · ${orientLabel}`;
+    syncZoomClass();
     saveDraftSafe();
     return { validation, computed };
   }
@@ -183,13 +187,46 @@ export function mountDocumentGenerator(toolId, schema) {
   }, [icon('Copy', { size: 15 }), 'Copy Summary']);
 
   const pageRangeIn = el('input', {
+    id: `doc-pages-${toolId}`,
     type: 'text',
     class: 'input input-mono',
     value: 'all',
-    placeholder: 'Pages (e.g. all or 1-2)',
+    placeholder: 'all or 1-2',
     'aria-label': 'Selected PDF page range',
     title: 'Selected pages to export for PDF (all or e.g. 1-2)'
   });
+
+  const zoomSel = el('select', {
+    class: 'select doc-zoom-select',
+    'aria-label': 'Document preview zoom'
+  }, [
+    el('option', { value: 'fit', selected: true, textContent: 'Fit Width' }),
+    el('option', { value: '100', textContent: '100%' }),
+    el('option', { value: '85', textContent: '85%' }),
+    el('option', { value: '75', textContent: '75%' }),
+    el('option', { value: '65', textContent: '65%' })
+  ]);
+
+  const previewMetaBadge = el('span', { class: 'badge doc-preview-badge', textContent: 'A4 · Portrait' });
+
+  function syncZoomClass() {
+    previewHost.classList.remove('doc-zoom-50', 'doc-zoom-65', 'doc-zoom-75', 'doc-zoom-85', 'doc-zoom-100');
+    let cls = 'doc-zoom-100';
+    const mode = zoomSel.value;
+    if (mode === 'fit') {
+      const panelW = previewColumn ? previewColumn.clientWidth - 36 : 794;
+      const targetPaperW = layout.pageSize === 'receipt' ? 340 : (layout.orientation === 'landscape' ? 1040 : 794);
+      const ratio = panelW > 0 ? panelW / targetPaperW : 1;
+      if (ratio < 0.65) cls = 'doc-zoom-50';
+      else if (ratio < 0.75) cls = 'doc-zoom-65';
+      else if (ratio < 0.85) cls = 'doc-zoom-75';
+      else if (ratio < 1.0) cls = 'doc-zoom-85';
+      else cls = 'doc-zoom-100';
+    } else {
+      cls = `doc-zoom-${mode}`;
+    }
+    previewHost.classList.add(cls);
+  }
 
   async function runVerifiedExport(fmt, mime, generatorFn) {
     const { validation, computed } = updatePreview();
@@ -312,7 +349,10 @@ export function mountDocumentGenerator(toolId, schema) {
       el('div', { class: 'doc-toolbar-select' }, [tplSel]),
       el('div', { class: 'doc-toolbar-select' }, [sizeSel]),
       el('div', { class: 'doc-toolbar-select' }, [orientSel]),
-      el('div', { class: 'doc-toolbar-select' }, [pageRangeIn])
+      el('div', { class: 'doc-toolbar-select doc-toolbar-range' }, [
+        el('label', { for: `doc-pages-${toolId}`, class: 'doc-toolbar-mini-label', textContent: 'Pages' }),
+        pageRangeIn
+      ])
     ]),
     el('div', { class: 'tool-action-bar' }, [
       printBtn,
@@ -329,8 +369,18 @@ export function mountDocumentGenerator(toolId, schema) {
   ]);
 
   const previewColumn = el('div', { class: 'doc-preview-panel' }, [
+    el('div', { class: 'doc-preview-bar' }, [
+      previewMetaBadge,
+      el('div', { class: 'doc-preview-zoom-wrap' }, [
+        el('span', { class: 'doc-toolbar-mini-label', textContent: 'Zoom' }),
+        zoomSel
+      ])
+    ]),
     el('div', { class: 'doc-preview-scroll' }, previewHost)
   ]);
+
+  zoomSel.addEventListener('change', syncZoomClass);
+  window.addEventListener('resize', syncZoomClass);
 
   workspaceGrid.append(formHost, previewColumn);
   root.append(toolbar, errorBanner, mobileTabsBar, workspaceGrid);

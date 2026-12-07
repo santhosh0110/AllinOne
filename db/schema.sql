@@ -78,3 +78,16 @@ CREATE TABLE IF NOT EXISTS operational_events (
 );
 
 CREATE INDEX IF NOT EXISTS idx_operational_events_type ON operational_events(event_type, created_at);
+
+CREATE TABLE IF NOT EXISTS active_visitors (
+  session_token TEXT PRIMARY KEY,
+  page_path TEXT NOT NULL DEFAULT '/',
+  last_seen_epoch INTEGER NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_active_visitors_seen ON active_visitors(last_seen_epoch);
+
+CREATE TABLE IF NOT EXISTS site_counters (
+  key TEXT PRIMARY KEY,
+  value INTEGER NOT NULL DEFAULT 0
+);

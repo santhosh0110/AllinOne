@@ -1,11 +1,11 @@
 {
   "stats": {
     "total": 1400,
-    "completed": 446,
+    "completed": 550,
     "inDevelopment": 0,
-    "planned": 954,
-    "pending": 954,
-    "completionPercent": 31.9,
+    "planned": 850,
+    "pending": 850,
+    "completionPercent": 39.3,
     "sectorsCount": 40,
     "subcategoriesCount": 56,
     "expansionSubcategoriesCount": 20
@@ -17,8 +17,8 @@
       "description": "Fast math, percentages, exact age, date differences, and discounts.",
       "icon": "Calculator",
       "group": "Core",
-      "publicCount": 5,
-      "totalCount": 26,
+      "publicCount": 13,
+      "totalCount": 34,
       "subcategories": [
         {
           "id": "core-calculators",
@@ -26,8 +26,8 @@
           "name": "Core Calculators",
           "icon": "Calculator",
           "isExpansion": false,
-          "publicCount": 5,
-          "totalCount": 26
+          "publicCount": 13,
+          "totalCount": 34
         }
       ]
     },
@@ -656,8 +656,8 @@
       "description": "Property valuation, stamp duty, cap rate, and HOA calculators.",
       "icon": "Building2",
       "group": "Specialized",
-      "publicCount": 0,
-      "totalCount": 31,
+      "publicCount": 12,
+      "totalCount": 43,
       "subcategories": [
         {
           "id": "real-estate-analytics",
@@ -665,8 +665,8 @@
           "name": "Property & Mortgage",
           "icon": "Building2",
           "isExpansion": false,
-          "publicCount": 0,
-          "totalCount": 31
+          "publicCount": 12,
+          "totalCount": 43
         }
       ]
     },
@@ -676,8 +676,8 @@
       "description": "Contract date calculators, statutory notice timers, and compliance helpers.",
       "icon": "Scale",
       "group": "Specialized",
-      "publicCount": 0,
-      "totalCount": 31,
+      "publicCount": 10,
+      "totalCount": 41,
       "subcategories": [
         {
           "id": "legal-timers",
@@ -685,8 +685,8 @@
           "name": "Legal & Compliance",
           "icon": "Scale",
           "isExpansion": false,
-          "publicCount": 0,
-          "totalCount": 31
+          "publicCount": 10,
+          "totalCount": 41
         }
       ]
     },
@@ -725,8 +725,8 @@
       "description": "Marketplace fee calculators, return-rate impact, and bundle pricing.",
       "icon": "Package",
       "group": "Specialized",
-      "publicCount": 0,
-      "totalCount": 31,
+      "publicCount": 12,
+      "totalCount": 43,
       "subcategories": [
         {
           "id": "ecommerce-pricing",
@@ -734,8 +734,8 @@
           "name": "E-Commerce Pricing",
           "icon": "Package",
           "isExpansion": false,
-          "publicCount": 0,
-          "totalCount": 31
+          "publicCount": 12,
+          "totalCount": 43
         }
       ]
     },
@@ -841,8 +841,8 @@
       "description": "Ohm law, molarity, kinematics, pressure, and thermodynamics tools.",
       "icon": "Atom",
       "group": "Specialized",
-      "publicCount": 0,
-      "totalCount": 31,
+      "publicCount": 12,
+      "totalCount": 43,
       "subcategories": [
         {
           "id": "physics-chemistry",
@@ -850,8 +850,8 @@
           "name": "Physics & Engineering",
           "icon": "Atom",
           "isExpansion": false,
-          "publicCount": 0,
-          "totalCount": 31
+          "publicCount": 12,
+          "totalCount": 43
         }
       ]
     },
@@ -861,8 +861,8 @@
       "description": "Offer comparison, attrition rate, PTO accrual, and interview rubrics.",
       "icon": "UserCheck",
       "group": "Specialized",
-      "publicCount": 0,
-      "totalCount": 31,
+      "publicCount": 10,
+      "totalCount": 41,
       "subcategories": [
         {
           "id": "people-operations",
@@ -870,8 +870,8 @@
           "name": "People Operations",
           "icon": "UserCheck",
           "isExpansion": false,
-          "publicCount": 0,
-          "totalCount": 31
+          "publicCount": 10,
+          "totalCount": 41
         }
       ]
     },
@@ -881,8 +881,8 @@
       "description": "Pallet loading, container CBM, lead-time variability, and freight rates.",
       "icon": "Truck",
       "group": "Specialized",
-      "publicCount": 0,
-      "totalCount": 30,
+      "publicCount": 10,
+      "totalCount": 14,
       "subcategories": [
         {
           "id": "freight-routing",
@@ -890,8 +890,8 @@
           "name": "Freight & Warehousing",
           "icon": "Truck",
           "isExpansion": false,
-          "publicCount": 0,
-          "totalCount": 30
+          "publicCount": 10,
+          "totalCount": 14
         }
       ]
     },
@@ -901,8 +901,8 @@
       "description": "Retainer pricing, scope buffer, billable utilization, and tax reserve.",
       "icon": "Laptop",
       "group": "Specialized",
-      "publicCount": 0,
-      "totalCount": 30,
+      "publicCount": 10,
+      "totalCount": 10,
       "subcategories": [
         {
           "id": "consulting-billing",
@@ -910,8 +910,8 @@
           "name": "Consulting & Billing",
           "icon": "Laptop",
           "isExpansion": false,
-          "publicCount": 0,
-          "totalCount": 30
+          "publicCount": 10,
+          "totalCount": 10
         }
       ]
     },
@@ -921,8 +921,8 @@
       "description": "Fundraising goal trackers, volunteer shift planners, and grant allocators.",
       "icon": "HeartHandshake",
       "group": "Specialized",
-      "publicCount": 0,
-      "totalCount": 30,
+      "publicCount": 10,
+      "totalCount": 10,
       "subcategories": [
         {
           "id": "community-programs",
@@ -930,8 +930,8 @@
           "name": "Community Programs",
           "icon": "HeartHandshake",
           "isExpansion": false,
-          "publicCount": 0,
-          "totalCount": 30
+          "publicCount": 10,
+          "totalCount": 10
         }
       ]
     },
@@ -941,8 +941,8 @@
       "description": "Yarn yardage, 3D print filament cost, aquarium volume, and photo exposure.",
       "icon": "Scissors",
       "group": "Specialized",
-      "publicCount": 0,
-      "totalCount": 18,
+      "publicCount": 10,
+      "totalCount": 10,
       "subcategories": [
         {
           "id": "maker-crafts",
@@ -950,8 +950,8 @@
           "name": "Maker & Crafts",
           "icon": "Scissors",
           "isExpansion": false,
-          "publicCount": 0,
-          "totalCount": 18
+          "publicCount": 10,
+          "totalCount": 10
         }
       ]
     }

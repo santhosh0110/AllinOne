@@ -11,7 +11,7 @@ const DEFAULT_PUBLIC_SETTINGS = Object.freeze({
   aiModel: 'gemini-2.0-flash',
   aiDailyLimit: 250,
   guideEnabled: true,
-  defaultGuide: 'ava',
+  defaultGuide: 'nila',
   animationsEnabled: true,
   guideIntensity: 'normal',
   donationEnabled: true,
@@ -48,7 +48,11 @@ function decodeBase64Url(str) {
 
 export function sanitizeOwnerSettings(input = {}, base = DEFAULT_PUBLIC_SETTINGS) {
   const providers = new Set(['gemini', 'openai', 'workers-ai']);
-  const chars = new Set(['ava', 'alex']);
+  const normalizeGuide = (g) => {
+    if (g === 'nila' || g === 'ava') return 'nila';
+    if (g === 'santo' || g === 'alex') return 'santo';
+    return null;
+  };
   const intensities = new Set(['low', 'normal', 'high']);
 
   let safeUrl = base.buyMeACoffeeUrl;
@@ -67,7 +71,7 @@ export function sanitizeOwnerSettings(input = {}, base = DEFAULT_PUBLIC_SETTINGS
     aiModel: typeof input.aiModel === 'string' && input.aiModel.trim() ? input.aiModel.trim().slice(0, 64) : base.aiModel,
     aiDailyLimit: Math.min(10000, Math.max(1, parseInt(input.aiDailyLimit ?? base.aiDailyLimit, 10) || base.aiDailyLimit)),
     guideEnabled: typeof input.guideEnabled === 'boolean' ? input.guideEnabled : base.guideEnabled,
-    defaultGuide: chars.has(input.defaultGuide) ? input.defaultGuide : base.defaultGuide,
+    defaultGuide: normalizeGuide(input.defaultGuide) || base.defaultGuide,
     animationsEnabled: typeof input.animationsEnabled === 'boolean' ? input.animationsEnabled : base.animationsEnabled,
     guideIntensity: intensities.has(input.guideIntensity) ? input.guideIntensity : base.guideIntensity,
     donationEnabled: typeof input.donationEnabled === 'boolean' ? input.donationEnabled : base.donationEnabled,
@@ -228,6 +232,83 @@ export default {
       });
     }
 
+    // Public anonymous live visitor ping & count (ephemeral session token only; no IPs/cookies/PII)
+    if (url.pathname === '/api/metrics/ping' && request.method === 'POST') {
+      if (!env.DB) {
+        return jsonResponse({ ok: true, mode: 'edge-no-db', activeUsers: null, totalSessions: null });
+      }
+      let body = {};
+      try {
+        body = await request.json();
+      } catch {
+        body = {};
+      }
+      const rawTok = String(body.sessionToken || '').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 64);
+      const token = rawTok.length >= 8 ? rawTok : `anon_${crypto.randomUUID().replace(/-/g, '').slice(0, 16)}`;
+      const pagePath = String(body.pagePath || '/').slice(0, 120);
+      const nowEpoch = Math.floor(Date.now() / 1000);
+      const cutoff = nowEpoch - 300;
+      const isNewSession = Boolean(body.isNewSession);
+
+      try {
+        await env.DB.prepare(
+          `INSERT INTO active_visitors (session_token, page_path, last_seen_epoch)
+           VALUES (?1, ?2, ?3)
+           ON CONFLICT(session_token) DO UPDATE SET page_path = ?2, last_seen_epoch = ?3`
+        ).bind(token, pagePath, nowEpoch).run();
+
+        await env.DB.prepare(
+          `DELETE FROM active_visitors WHERE last_seen_epoch < ?1`
+        ).bind(cutoff).run();
+
+        if (isNewSession) {
+          await env.DB.prepare(
+            `INSERT INTO site_counters (key, value) VALUES ('total_sessions', 1)
+             ON CONFLICT(key) DO UPDATE SET value = value + 1`
+          ).run();
+        }
+
+        const activeRow = await env.DB.prepare(
+          `SELECT COUNT(*) as cnt FROM active_visitors WHERE last_seen_epoch >= ?1`
+        ).bind(cutoff).first();
+        const totalRow = await env.DB.prepare(
+          `SELECT value FROM site_counters WHERE key = 'total_sessions'`
+        ).first();
+
+        return jsonResponse({
+          ok: true,
+          mode: 'd1-live',
+          activeUsers: Number(activeRow?.cnt || 1),
+          totalSessions: Number(totalRow?.value || 1)
+        });
+      } catch {
+        return jsonResponse({ ok: true, mode: 'edge-fallback', activeUsers: null, totalSessions: null });
+      }
+    }
+
+    if (url.pathname === '/api/metrics/visitors' && request.method === 'GET') {
+      if (!env.DB) {
+        return jsonResponse({ ok: true, mode: 'edge-no-db', activeUsers: null, totalSessions: null });
+      }
+      const cutoff = Math.floor(Date.now() / 1000) - 300;
+      try {
+        const activeRow = await env.DB.prepare(
+          `SELECT COUNT(*) as cnt FROM active_visitors WHERE last_seen_epoch >= ?1`
+        ).bind(cutoff).first();
+        const totalRow = await env.DB.prepare(
+          `SELECT value FROM site_counters WHERE key = 'total_sessions'`
+        ).first();
+        return jsonResponse({
+          ok: true,
+          mode: 'd1-live',
+          activeUsers: Number(activeRow?.cnt || 0),
+          totalSessions: Number(totalRow?.value || 0)
+        });
+      } catch {
+        return jsonResponse({ ok: true, mode: 'edge-fallback', activeUsers: null, totalSessions: null });
+      }
+    }
+
     // Public anonymous operational telemetry (aggregate counters only; zero user inputs)
     if (url.pathname === '/api/telemetry/event' && request.method === 'POST') {
       if (!env.DB) return jsonResponse({ ok: false, stored: false }, 202);
@@ -369,6 +450,8 @@ export default {
         let aiMetrics = [];
         let pwaInstalls = 0;
         let failedOperations = [];
+        let activeUsers = 0;
+        let totalSessions = 0;
         try {
           aiMetrics = (await env.DB.prepare(
             `SELECT day_key, provider, model, request_count, estimated_tokens, estimated_cost_usd FROM ai_usage_logs ORDER BY day_key DESC LIMIT 14`
@@ -380,6 +463,15 @@ export default {
           failedOperations = (await env.DB.prepare(
             `SELECT tool_id, COUNT(*) as failures, MAX(created_at) as last_seen FROM operational_events WHERE event_type = 'tool_failed' GROUP BY tool_id ORDER BY failures DESC LIMIT 15`
           ).all()).results || [];
+          const cutoff = Math.floor(Date.now() / 1000) - 300;
+          const activeRow = await env.DB.prepare(
+            `SELECT COUNT(*) as cnt FROM active_visitors WHERE last_seen_epoch >= ?1`
+          ).bind(cutoff).first();
+          const totalRow = await env.DB.prepare(
+            `SELECT value FROM site_counters WHERE key = 'total_sessions'`
+          ).first();
+          activeUsers = Number(activeRow?.cnt || 0);
+          totalSessions = Number(totalRow?.value || 0);
         } catch {
           // Schema tables optional on older D1 instances
         }
@@ -395,6 +487,8 @@ export default {
           recentTools: recentTools.results || [],
           aiMetrics,
           pwaInstalls,
+          activeUsers,
+          totalSessions,
           failedOperations,
           settings
         });

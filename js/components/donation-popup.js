@@ -1,6 +1,7 @@
 import { DONATION_CONFIG } from '../../config/donation-config.js';
 import { isSafeExternalUrl } from '../donations.js';
 import { safeStorage } from '../storage.js';
+import { t } from '../i18n/i18n.js';
 import { el } from '../utils/dom.js';
 import { icon } from '../utils/icons.js';
 
@@ -81,7 +82,7 @@ export function showDonationPopup({ toolId = '', reason = 'completion', storage 
     target: '_blank',
     rel: 'noopener noreferrer',
     class: 'btn btn-primary btn-sm',
-    textContent: 'Buy Me a Coffee ☕',
+    textContent: t('donationCoffeeBtn'),
     onClick: () => {
       storage.setItem(DISMISS_KEY, String(Date.now()));
       window.dispatchEvent(new CustomEvent('everydaykit:analytics-event', {
@@ -97,7 +98,7 @@ export function showDonationPopup({ toolId = '', reason = 'completion', storage 
   const laterBtn = el('button', {
     type: 'button',
     class: 'btn btn-ghost btn-sm',
-    textContent: 'Maybe later',
+    textContent: t('donationMaybeLater'),
     onClick: () => dismissDonationPopup(storage)
   });
 
@@ -105,18 +106,18 @@ export function showDonationPopup({ toolId = '', reason = 'completion', storage 
     id: 'donation-corner-popup',
     class: 'donation-corner-popup card',
     role: 'region',
-    'aria-label': 'Support EverydayKit'
+    'aria-label': t('donationTitle')
   }, [
     el('div', { class: 'donation-popup-head' }, [
       el('div', { class: 'donation-popup-title-wrap' }, [
         icon('Coffee', { size: 16 }),
-        el('strong', { textContent: 'Enjoying EverydayKit?' })
+        el('strong', { textContent: t('donationTitle') })
       ]),
       closeBtn
     ]),
     el('p', {
       class: 'donation-popup-body',
-      textContent: 'If this tool made your work easier, consider supporting its development. Every coffee helps us build more useful tools.'
+      textContent: t('donationMessage')
     }),
     el('div', { class: 'donation-popup-actions' }, [coffeeLink, laterBtn])
   ]);

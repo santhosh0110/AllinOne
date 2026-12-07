@@ -2,9 +2,9 @@
 .donation-corner-popup {
   position: fixed;
   top: 72px;
-  right: 18px;
+  right: 16px;
   z-index: 85;
-  width: min(332px, calc(100vw - 24px));
+  width: min(328px, calc(100vw - 32px));
   padding: 14px 16px;
   background: var(--bg-surface);
   border: 1px solid var(--border-strong);
@@ -18,7 +18,7 @@
 
 @media (max-width: 639px) {
   .donation-corner-popup {
-    top: 66px;
+    top: 68px;
     left: 12px;
     right: 12px;
     width: auto;
