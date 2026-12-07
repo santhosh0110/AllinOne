@@ -1,6 +1,6 @@
 # EverydayKit 2.0 — Cloudflare Workers + Static Assets Configuration
 # Static files are served directly from Cloudflare edge CDN; Worker runs only on /api/* and /owner/*.
-name = "everydaykit"
+name = "allinone"
 main = "_worker.js"
 compatibility_date = "2026-12-07"
 
