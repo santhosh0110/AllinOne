@@ -29,6 +29,15 @@ head_sampling_rate = 1.0
 enabled = true
 head_sampling_rate = 0.1
 
+# Optional Custom Domain Routing (add `everydaykit.com` in Cloudflare Dashboard -> Domains & Routes,
+# OR uncomment below once `everydaykit.com` is an active DNS Zone on your Cloudflare account):
+# [[routes]]
+# pattern = "everydaykit.com"
+# custom_domain = true
+# [[routes]]
+# pattern = "www.everydaykit.com"
+# custom_domain = true
+
 # Optional D1 Database Binding (create via `npx wrangler d1 create everydaykit-db` or Dashboard Bindings):
 # [[d1_databases]]
 # binding = "DB"

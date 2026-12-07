@@ -323,13 +323,13 @@ test('Module 10: Live visitor metrics API, Pages _worker.js router, and SEO site
   assert.equal(await assetRes.text(), 'asset-ok');
 
   const sitemapXml = fs.readFileSync(resolve('sitemap.xml'), 'utf8');
-  assert.match(sitemapXml, /https:\/\/everydaykit\.pages\.dev\//);
+  assert.match(sitemapXml, /https:\/\/everydaykit\.com\//);
   assert.match(sitemapXml, /<priority>1\.0<\/priority>/);
   assert.match(sitemapXml, /<priority>0\.8<\/priority>/);
 
   const robotsTxt = fs.readFileSync(resolve('robots.txt'), 'utf8');
   assert.match(robotsTxt, /Disallow:\s*\/owner\//);
-  assert.match(robotsTxt, /Sitemap:\s*https:\/\/everydaykit\.pages\.dev\/sitemap\.xml/);
+  assert.match(robotsTxt, /Sitemap:\s*https:\/\/everydaykit\.com\/sitemap\.xml/);
 });
 
 test('Module 11: Multi-region localization covers Asian, Middle East (RTL) & European languages with fallback & persistence', async () => {

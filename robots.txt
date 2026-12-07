@@ -3,4 +3,4 @@ Allow: /
 Disallow: /owner/
 Disallow: /api/
 
-Sitemap: https://everydaykit.pages.dev/sitemap.xml
+Sitemap: https://everydaykit.com/sitemap.xml
