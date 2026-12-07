@@ -1,10 +1,27 @@
-# EverydayKit 2.0 — Cloudflare Pages & Workers Configuration
-# Replace placeholder database_id and Access variables in Cloudflare Dashboard or local .dev.vars.
+# EverydayKit 2.0 — Cloudflare Workers + Static Assets Configuration
+# Static files are served directly from Cloudflare edge CDN; Worker runs only on /api/* and /owner/*.
 name = "everydaykit"
-pages_build_output_dir = "."
-compatibility_date = "2026-12-01"
+main = "_worker.js"
+compatibility_date = "2026-12-07"
 
-[[d1_databases]]
-binding = "DB"
-database_name = "everydaykit-db"
-database_id = "YOUR_D1_DATABASE_ID"
+[assets]
+directory = "."
+binding = "ASSETS"
+run_worker_first = ["/api/*", "/owner/*"]
+
+[observability]
+enabled = true
+
+[observability.logs]
+enabled = true
+head_sampling_rate = 1.0
+
+[observability.traces]
+enabled = true
+head_sampling_rate = 0.1
+
+# Optional D1 Database Binding (create via `npx wrangler d1 create everydaykit-db` or Dashboard Bindings):
+# [[d1_databases]]
+# binding = "DB"
+# database_name = "everydaykit-db"
+# database_id = "YOUR_D1_DATABASE_ID"

@@ -1,0 +1,19 @@
+# Exclude server-side Worker code, repo docs, tests, database schemas & build tooling from public static assets
+.git/
+.gitignore
+.assetsignore
+node_modules/
+_worker.js
+_routes.json
+workers/
+scripts/
+tests/
+docs/
+db/
+package.json
+package-lock.json
+wrangler.toml
+AGENTS.md
+README.md
+.dev.vars*
+*.log
