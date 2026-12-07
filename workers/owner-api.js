@@ -234,9 +234,6 @@ export default {
 
     // Public anonymous live visitor ping & count (ephemeral session token only; no IPs/cookies/PII)
     if (url.pathname === '/api/metrics/ping' && request.method === 'POST') {
-      if (!env.DB) {
-        return jsonResponse({ ok: true, mode: 'edge-no-db', activeUsers: null, totalSessions: null });
-      }
       let body = {};
       try {
         body = await request.json();
@@ -246,9 +243,31 @@ export default {
       const rawTok = String(body.sessionToken || '').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 64);
       const token = rawTok.length >= 8 ? rawTok : `anon_${crypto.randomUUID().replace(/-/g, '').slice(0, 16)}`;
       const pagePath = String(body.pagePath || '/').slice(0, 120);
+      const isNewSession = Boolean(body.isNewSession);
+
+      if (!env.DB) {
+        if (env.LIVE_METRICS) {
+          try {
+            const doId = env.LIVE_METRICS.idFromName('global-live-metrics');
+            const stub = env.LIVE_METRICS.get(doId);
+            const doRes = await stub.fetch('https://metrics/ping', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ sessionToken: token, pagePath, isNewSession })
+            });
+            if (doRes.ok) {
+              const payload = await doRes.json();
+              return jsonResponse(payload);
+            }
+          } catch {
+            // Fall through cleanly
+          }
+        }
+        return jsonResponse({ ok: true, mode: 'edge-no-db', activeUsers: null, totalSessions: null });
+      }
+
       const nowEpoch = Math.floor(Date.now() / 1000);
       const cutoff = nowEpoch - 300;
-      const isNewSession = Boolean(body.isNewSession);
 
       try {
         await env.DB.prepare(
@@ -288,6 +307,19 @@ export default {
 
     if (url.pathname === '/api/metrics/visitors' && request.method === 'GET') {
       if (!env.DB) {
+        if (env.LIVE_METRICS) {
+          try {
+            const doId = env.LIVE_METRICS.idFromName('global-live-metrics');
+            const stub = env.LIVE_METRICS.get(doId);
+            const doRes = await stub.fetch('https://metrics/visitors');
+            if (doRes.ok) {
+              const payload = await doRes.json();
+              return jsonResponse(payload);
+            }
+          } catch {
+            // Fall through cleanly
+          }
+        }
         return jsonResponse({ ok: true, mode: 'edge-no-db', activeUsers: null, totalSessions: null });
       }
       const cutoff = Math.floor(Date.now() / 1000) - 300;

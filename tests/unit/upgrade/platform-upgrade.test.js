@@ -266,6 +266,52 @@ test('Module 10: Live visitor metrics API, Pages _worker.js router, and SEO site
   assert.equal(noDbJson.mode, 'edge-no-db');
   assert.equal(noDbJson.activeUsers, null);
 
+  // Mock global Durable Object binding (LIVE_METRICS) for multi-user Worker deployments without D1
+  const doSessions = new Set();
+  let doTotal = 0;
+  const mockDoEnv = {
+    LIVE_METRICS: {
+      idFromName(name) {
+        return name;
+      },
+      get() {
+        return {
+          async fetch(targetUrl, init) {
+            const u = new URL(targetUrl);
+            if (u.pathname === '/ping') {
+              const b = JSON.parse(init.body);
+              doSessions.add(b.sessionToken);
+              if (b.isNewSession) doTotal += 1;
+              return Response.json({ ok: true, mode: 'do-live', activeUsers: doSessions.size, totalSessions: doTotal });
+            }
+            return Response.json({ ok: true, mode: 'do-live', activeUsers: doSessions.size, totalSessions: doTotal });
+          }
+        };
+      }
+    }
+  };
+
+  await workerApi.fetch(
+    new Request('https://everydaykit.pages.dev/api/metrics/ping', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ sessionToken: 'user_one_1234', isNewSession: true })
+    }),
+    mockDoEnv
+  );
+  const doPing2 = await workerApi.fetch(
+    new Request('https://everydaykit.pages.dev/api/metrics/ping', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ sessionToken: 'user_two_5678', isNewSession: true })
+    }),
+    mockDoEnv
+  );
+  const doJson2 = await doPing2.json();
+  assert.equal(doJson2.mode, 'do-live');
+  assert.equal(doJson2.activeUsers, 2);
+  assert.equal(doJson2.totalSessions, 2);
+
   const { default: pagesWorker } = await import('../../../_worker.js');
   const assetRes = await pagesWorker.fetch(new Request('https://everydaykit.pages.dev/index.html'), {
     ASSETS: {

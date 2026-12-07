@@ -44,21 +44,21 @@ function applyCountsToDom(snapshot) {
 
   const displayActive = Number.isFinite(activeUsers) && activeUsers > 0 ? activeUsers : 1;
   const formattedActive = formatLocalizedNumber(displayActive);
-  const hasD1 = mode === 'd1-live' && Number.isFinite(totalSessions);
+  const hasGlobal = (mode === 'd1-live' || mode === 'do-live') && Number.isFinite(totalSessions);
   const visitWord = totalSessions === 1 ? t('visitSingular') : t('visitPlural');
-  const formattedTotal = hasD1 ? formatLocalizedNumber(totalSessions) : '';
+  const formattedTotal = hasGlobal ? formatLocalizedNumber(totalSessions) : '';
 
   if (heroCountEl) {
     heroCountEl.textContent = formattedActive;
-    heroCountEl.title = hasD1
+    heroCountEl.title = hasGlobal
       ? t('liveActiveFooter', { active: formattedActive, total: formattedTotal, visitWord })
       : t('liveLocalUser', { count: formattedActive });
   }
   if (heroSubEl) {
-    heroSubEl.textContent = hasD1 ? `${formattedTotal} ${visitWord}` : t('liveNow');
+    heroSubEl.textContent = hasGlobal ? `${formattedTotal} ${visitWord}` : t('liveNow');
   }
   if (footerUsersEl) {
-    footerUsersEl.textContent = hasD1
+    footerUsersEl.textContent = hasGlobal
       ? t('liveActiveFooter', { active: formattedActive, total: formattedTotal, visitWord })
       : t('liveLocalUser', { count: formattedActive });
   }
@@ -93,14 +93,14 @@ export function initLiveUserCounter() {
         return;
       }
       const data = await res.json();
-      if (data && data.mode === 'd1-live') {
+      if (data && (data.mode === 'd1-live' || data.mode === 'do-live')) {
         try {
           sessionStorage.setItem(PINGED_KEY, '1');
         } catch {}
         applyCountsToDom({
           activeUsers: Number(data.activeUsers || 1),
           totalSessions: Number(data.totalSessions || 1),
-          mode: 'd1-live'
+          mode: data.mode
         });
       } else {
         applyCountsToDom({ activeUsers: 1, totalSessions: null, mode: 'edge-no-db' });
@@ -111,8 +111,11 @@ export function initLiveUserCounter() {
   }
 
   // Defer initial ping slightly so it never blocks first paint
-  setTimeout(syncCount, 350);
+  setTimeout(syncCount, 250);
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') syncCount();
+  });
   setInterval(() => {
     if (document.visibilityState === 'visible') syncCount();
-  }, 60000);
+  }, 20000);
 }

@@ -5,6 +5,7 @@
 .wrangler/
 node_modules/
 _worker.js
+_worker-entry.js
 _routes.json
 workers/
 scripts/
