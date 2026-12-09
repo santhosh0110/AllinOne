@@ -238,6 +238,14 @@
   border-bottom-color: #0F172A;
 }
 
+.doc-tpl-emerald .doc-paper-header {
+  border-bottom-color: #059669;
+}
+
+.doc-tpl-crimson .doc-paper-header {
+  border-bottom-color: #BE123C;
+}
+
 .doc-tpl-minimal .doc-paper-header {
   border-bottom: 1px solid #CBD5E1;
 }
@@ -297,6 +305,14 @@
 
 .doc-tpl-classic .doc-type-badge {
   background: #0F172A;
+}
+
+.doc-tpl-emerald .doc-type-badge {
+  background: #059669;
+}
+
+.doc-tpl-crimson .doc-type-badge {
+  background: #BE123C;
 }
 
 .doc-tpl-minimal .doc-type-badge,
@@ -497,30 +513,71 @@
   margin-bottom: 4px;
 }
 
-/* Print Isolation: Prints ONLY the live document sheet cleanly */
+.doc-export-verified-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--color-primary-soft);
+  border: 1px solid var(--border-strong);
+  font-size: var(--text-xs);
+}
+
+.doc-export-verified-info {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+/* Print Isolation: Prints ONLY the live multi-page document sheet cleanly */
 @media print {
   @page {
     margin: 12mm;
   }
 
-  body * {
-    visibility: hidden;
+  .site-header,
+  #site-footer,
+  #tool-header,
+  #tool-info,
+  #related-tools,
+  #guide-stage-root,
+  #guide-assistant-panel,
+  #donation-corner-popup,
+  #mobile-bottom-bar,
+  .doc-toolbar,
+  .doc-mobile-tabs,
+  .doc-form-panel,
+  .doc-preview-bar,
+  .doc-export-verified-bar,
+  .alert {
+    display: none !important;
   }
 
-  #doc-print-sheet,
-  #doc-print-sheet * {
-    visibility: visible;
+  .doc-two-panel,
+  .doc-preview-panel,
+  .doc-preview-scroll {
+    display: block !important;
+    position: static !important;
+    overflow: visible !important;
+    max-height: none !important;
+    border: none !important;
+    background: transparent !important;
+    padding: 0 !important;
+    margin: 0 !important;
   }
 
   #doc-print-sheet {
-    position: absolute;
-    left: 0;
-    top: 0;
-    width: 100%;
-    max-width: none;
-    box-shadow: none;
-    padding: 0;
-    margin: 0;
+    position: static !important;
+    width: 100% !important;
+    max-width: none !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
   }
 
   .doc-preview-canvas {

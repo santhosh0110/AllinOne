@@ -4,7 +4,7 @@
  * - Progressively caches visited tool HTML pages & modules (avoids downloading all 446 tools at install)
  * - NEVER caches /api/*, /owner/*, non-GET requests, blob:, or user-uploaded files
  */
-const CACHE_VERSION = 'v3.2.0';
+const CACHE_VERSION = 'v3.3.0';
 const SHELL_CACHE = 'everydaykit-shell-' + CACHE_VERSION;
 const RUNTIME_CACHE = 'everydaykit-tools-' + CACHE_VERSION;
 

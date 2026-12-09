@@ -5,6 +5,8 @@
 export const DOCUMENT_TEMPLATES = Object.freeze([
   { id: 'modern', name: 'Modern Indigo' },
   { id: 'classic', name: 'Classic Corporate' },
+  { id: 'emerald', name: 'Emerald Corporate' },
+  { id: 'crimson', name: 'Executive Ruby' },
   { id: 'minimal', name: 'Minimal Clean' },
   { id: 'thermal', name: 'POS / Thermal Style' }
 ]);

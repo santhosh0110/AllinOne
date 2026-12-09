@@ -72,6 +72,17 @@ export async function verifyGeneratedDocument(bytesInput, expectedFormat = 'pdf'
     return { ok: true, format: 'png', width, height, sizeBytes: bytes.length };
   }
 
+  if (fmt === 'csv' || fmt === 'html') {
+    const sample = new TextDecoder('utf-8', { fatal: false }).decode(bytes.slice(0, 512));
+    if (!sample.trim()) {
+      return { ok: false, error: `${fmt.toUpperCase()} verification failed: output is empty.` };
+    }
+    if (fmt === 'html' && !/<!doctype html|<html/i.test(sample)) {
+      return { ok: false, error: 'HTML verification failed: missing HTML document wrapper.' };
+    }
+    return { ok: true, format: fmt, sizeBytes: bytes.length };
+  }
+
   return { ok: true, format: fmt, sizeBytes: bytes.length };
 }
 

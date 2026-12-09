@@ -193,6 +193,8 @@ export function triggerBlobDownload(blob, filename, registry = null) {
   const a = document.createElement('a');
   a.href = url;
   a.download = String(filename || 'output');
+  a.rel = 'noopener';
+  a.className = 'sr-only';
   document.body.appendChild(a);
   a.click();
   a.remove();
@@ -207,7 +209,8 @@ export function triggerBlobDownload(blob, filename, registry = null) {
         // ignore
       }
     }
-  }, 1500);
+  }, 15000);
+  return url;
 }
 
 export function mountDropzone(host, {

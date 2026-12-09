@@ -14,10 +14,34 @@ import {
   generateDocxBytes,
   generateXlsxBytes,
   generatePptxBytes,
-  generateDocumentPngBytes
+  generateDocumentPngBytes,
+  generateDocumentCsvBytes,
+  generateDocumentHtmlBytes,
+  extractDocumentExportModel
 } from './office-export.js';
-import { verifyGeneratedDocument } from './export-verifier.js';
-import { triggerBlobDownload } from '../file-engine/file-engine.js';
+import { verifyGeneratedDocument, parsePageRange } from './export-verifier.js';
+import { ObjectUrlRegistry, triggerBlobDownload, formatFileSize } from '../file-engine/file-engine.js';
+
+function safeExportBasename(title, docNo, fallbackId) {
+  const raw = `${title || fallbackId || 'document'}-${docNo || 'doc'}`.trim();
+  const cleaned = raw
+    .replace(/[\\/:*?"<>|#%]+/g, '-')
+    .replace(/\s+/g, '-')
+    .replace(/-+/g, '-')
+    .replace(/^-|-$/g, '')
+    .slice(0, 72);
+  return cleaned || `${fallbackId || 'everydaykit'}-document`;
+}
+
+function bumpDocNumberValue(currentVal, prefix) {
+  const s = String(currentVal || '').trim();
+  const m = s.match(/^(.*?)(\d+)$/);
+  if (m) {
+    const nextNum = String(Number(m[2]) + 1).padStart(m[2].length, '0');
+    return `${m[1]}${nextNum}`;
+  }
+  return prefix ? incrementDocumentCounter(prefix) : `${s || 'DOC'}-2`;
+}
 
 function cloneDefaults(schema) {
   const base = JSON.parse(JSON.stringify(schema.defaults || {}));
@@ -140,7 +164,10 @@ export function mountDocumentGenerator(toolId, schema) {
     renderDocumentPreview(previewHost, { schema, state, computed, layout });
     const sizeLabel = layout.pageSize === 'receipt' ? '80mm Receipt' : String(layout.pageSize || 'a4').toUpperCase();
     const orientLabel = layout.orientation === 'landscape' ? 'Landscape' : 'Portrait';
-    previewMetaBadge.textContent = `${sizeLabel} · ${orientLabel}`;
+    const exportModel = extractDocumentExportModel({ schema, state, computed, layout });
+    const approxRows = exportModel.tableRows.length + exportModel.narrativeBlocks.reduce((n, b) => n + (b.items?.length || 0) + (b.paragraphs?.length || 1), 0);
+    const estPages = Math.max(1, Math.ceil(approxRows / (layout.pageSize === 'receipt' ? 14 : 18)));
+    previewMetaBadge.textContent = `${sizeLabel} · ${orientLabel} · ~${estPages} Page${estPages > 1 ? 's' : ''}`;
     syncZoomClass();
     saveDraftSafe();
     return { validation, computed };
@@ -228,18 +255,25 @@ export function mountDocumentGenerator(toolId, schema) {
     previewHost.classList.add(cls);
   }
 
-  async function runVerifiedExport(fmt, mime, generatorFn) {
+  const exportUrlRegistry = new ObjectUrlRegistry();
+  const lastExportHost = el('div', { id: 'doc-last-export', class: 'doc-export-verified-bar', hidden: true });
+
+  async function runVerifiedExport(fmt, mime, generatorFn, triggerBtn = null) {
     const { validation, computed } = updatePreview();
     if (!validation.valid) {
       showToast('Fix highlighted required fields before exporting');
       return;
     }
-    window.dispatchEvent(new CustomEvent('everydaykit:download-start'));
+    if (triggerBtn) {
+      triggerBtn.disabled = true;
+      triggerBtn.setAttribute('aria-busy', 'true');
+    }
     try {
       const bytes = await generatorFn({
         schema,
         state,
         computed,
+        layout,
         pageRange: pageRangeIn.value
       });
       const check = await verifyGeneratedDocument(bytes, fmt);
@@ -253,15 +287,43 @@ export function mountDocumentGenerator(toolId, schema) {
         return;
       }
       if (schema.numberPrefix) incrementDocumentCounter(schema.numberPrefix);
-      const baseName = `${schema.documentTitle || toolId}-${state.documentNumber || 'doc'}`.replace(/[^a-zA-Z0-9_-]+/g, '-');
-      triggerBlobDownload(new Blob([bytes], { type: mime }), `${baseName}.${fmt}`);
+      const resolvedTitle = typeof schema.resolveTitle === 'function'
+        ? schema.resolveTitle(state)
+        : (schema.documentTitle || toolId);
+      const baseName = safeExportBasename(resolvedTitle, state.documentNumber, toolId);
+      const fullFilename = `${baseName}.${fmt}`;
+
+      exportUrlRegistry.revokeAll();
+      const blob = new Blob([bytes], { type: mime });
+      const blobUrl = triggerBlobDownload(blob, fullFilename, exportUrlRegistry);
+
+      // Update verified export banner with manual fallback download anchor
+      clearEl(lastExportHost);
+      lastExportHost.hidden = false;
+      const metaDetail = check.pageCount
+        ? `${check.pageCount} page${check.pageCount > 1 ? 's' : ''}`
+        : formatFileSize(check.sizeBytes || bytes.length);
+
+      lastExportHost.append(
+        el('div', { class: 'doc-export-verified-info' }, [
+          icon('CheckCircle2', { size: 15 }),
+          el('span', { textContent: `Ready: ${fullFilename} (${metaDetail} verified)` })
+        ]),
+        el('a', {
+          href: blobUrl,
+          download: fullFilename,
+          rel: 'noopener',
+          class: 'btn btn-secondary btn-sm',
+          textContent: `Save ${fmt.toUpperCase()}`
+        })
+      );
+
       if (tool) {
         window.dispatchEvent(new CustomEvent('everydaykit:analytics-event', {
           detail: { name: 'tool_completed', props: { toolId: tool.id, sectorId: tool.sectorId, format: fmt } }
         }));
       }
-      const metaDetail = check.pageCount ? ` (${check.pageCount} page${check.pageCount > 1 ? 's' : ''} verified)` : ' (verified)';
-      showToast(`Exported ${fmt.toUpperCase()}${metaDetail}`);
+      showToast(`Exported ${fullFilename} (${metaDetail})`);
     } catch (err) {
       setErrorBanner(errorBanner, `Export failed: ${err.message || 'Unknown error'}`);
       if (tool) {
@@ -270,48 +332,110 @@ export function mountDocumentGenerator(toolId, schema) {
         }));
       }
     } finally {
-      setTimeout(() => window.dispatchEvent(new CustomEvent('everydaykit:download-end')), 500);
+      if (triggerBtn) {
+        triggerBtn.disabled = false;
+        triggerBtn.removeAttribute('aria-busy');
+      }
     }
   }
 
   const verifiedPdfBtn = el('button', {
     type: 'button',
     class: 'btn btn-secondary btn-sm',
-    onClick: () => runVerifiedExport('pdf', 'application/pdf', generateDocumentPdfBytes)
+    onClick: (e) => runVerifiedExport('pdf', 'application/pdf', generateDocumentPdfBytes, e.currentTarget)
   }, [icon('FileText', { size: 15 }), 'Export PDF']);
 
   const docxBtn = el('button', {
     type: 'button',
     class: 'btn btn-secondary btn-sm',
-    onClick: () => runVerifiedExport('docx', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', generateDocxBytes)
+    onClick: (e) => runVerifiedExport('docx', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', generateDocxBytes, e.currentTarget)
   }, [icon('FileText', { size: 15 }), 'DOCX']);
 
   const xlsxBtn = el('button', {
     type: 'button',
     class: 'btn btn-secondary btn-sm',
-    onClick: () => runVerifiedExport('xlsx', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', generateXlsxBytes)
+    onClick: (e) => runVerifiedExport('xlsx', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', generateXlsxBytes, e.currentTarget)
   }, [icon('FileSpreadsheet', { size: 15 }), 'XLSX']);
 
   const pptxBtn = el('button', {
     type: 'button',
     class: 'btn btn-secondary btn-sm',
-    onClick: () => runVerifiedExport('pptx', 'application/vnd.openxmlformats-officedocument.presentationml.presentation', generatePptxBytes)
+    onClick: (e) => runVerifiedExport('pptx', 'application/vnd.openxmlformats-officedocument.presentationml.presentation', generatePptxBytes, e.currentTarget)
   }, [icon('Layers', { size: 15 }), 'PPTX']);
 
   const pngBtn = el('button', {
     type: 'button',
     class: 'btn btn-secondary btn-sm',
-    onClick: () => runVerifiedExport('png', 'image/png', generateDocumentPngBytes)
+    onClick: (e) => runVerifiedExport('png', 'image/png', generateDocumentPngBytes, e.currentTarget)
   }, [icon('Image', { size: 15 }), 'PNG']);
+
+  const csvBtn = el('button', {
+    type: 'button',
+    class: 'btn btn-secondary btn-sm',
+    onClick: (e) => runVerifiedExport('csv', 'text/csv;charset=utf-8', generateDocumentCsvBytes, e.currentTarget)
+  }, [icon('Table', { size: 15 }), 'CSV']);
+
+  const htmlBtn = el('button', {
+    type: 'button',
+    class: 'btn btn-secondary btn-sm',
+    onClick: (e) => runVerifiedExport('html', 'text/html;charset=utf-8', generateDocumentHtmlBytes, e.currentTarget)
+  }, [icon('Code2', { size: 15 }), 'HTML']);
 
   const jsonBtn = el('button', {
     type: 'button',
     class: 'btn btn-secondary btn-sm',
     onClick: () => {
       const computed = computeCurrent();
-      exportDocumentJson(`${toolId}-${state.documentNumber || 'draft'}.json`, state, computed);
+      const baseName = safeExportBasename(schema.documentTitle || toolId, state.documentNumber, toolId);
+      exportDocumentJson(`${baseName}.json`, state, computed);
     }
   }, [icon('FileCode', { size: 15 }), 'JSON']);
+
+  const importJsonInput = el('input', {
+    type: 'file',
+    accept: '.json,application/json',
+    class: 'sr-only',
+    'aria-label': 'Import saved document JSON'
+  });
+  importJsonInput.addEventListener('change', async () => {
+    const file = importJsonInput.files && importJsonInput.files[0];
+    importJsonInput.value = '';
+    if (!file) return;
+    try {
+      const raw = await file.text();
+      const parsed = JSON.parse(raw);
+      const loadedFields = parsed && typeof parsed === 'object' && parsed.fields && typeof parsed.fields === 'object'
+        ? parsed.fields
+        : parsed;
+      if (!loadedFields || typeof loadedFields !== 'object') {
+        throw new Error('Invalid JSON structure.');
+      }
+      state = { ...cloneDefaults(schema), ...loadedFields };
+      mountForm();
+      updatePreview();
+      showToast(`Imported ${file.name}`);
+    } catch (err) {
+      setErrorBanner(errorBanner, `Could not import JSON: ${err.message || 'Invalid JSON file.'}`);
+    }
+  });
+
+  const importBtn = el('button', {
+    type: 'button',
+    class: 'btn btn-secondary btn-sm',
+    onClick: () => importJsonInput.click()
+  }, [icon('Upload', { size: 15 }), 'Import JSON']);
+
+  const nextNoBtn = el('button', {
+    type: 'button',
+    class: 'btn btn-secondary btn-sm',
+    title: 'Keep details and increment document number for the next issue',
+    onClick: () => {
+      state.documentNumber = bumpDocNumberValue(state.documentNumber, schema.numberPrefix);
+      mountForm();
+      updatePreview();
+      showToast(`Document # updated to ${state.documentNumber}`);
+    }
+  }, [icon('Plus', { size: 15 }), 'Next #']);
 
   const sampleBtn = el('button', {
     type: 'button',
@@ -331,6 +455,8 @@ export function mountDocumentGenerator(toolId, schema) {
     onClick: () => {
       safeStorage.removeItem(draftKey);
       state = cloneDefaults(schema);
+      lastExportHost.hidden = true;
+      clearEl(lastExportHost);
       mountForm();
       updatePreview();
       showToast('Form reset');
@@ -361,8 +487,13 @@ export function mountDocumentGenerator(toolId, schema) {
       xlsxBtn,
       pptxBtn,
       pngBtn,
+      csvBtn,
+      htmlBtn,
       copyBtn,
       jsonBtn,
+      importBtn,
+      importJsonInput,
+      nextNoBtn,
       sampleBtn,
       resetBtn
     ])
@@ -376,6 +507,7 @@ export function mountDocumentGenerator(toolId, schema) {
         zoomSel
       ])
     ]),
+    lastExportHost,
     el('div', { class: 'doc-preview-scroll' }, previewHost)
   ]);
 

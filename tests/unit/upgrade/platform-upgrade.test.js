@@ -19,16 +19,23 @@ import {
 } from '../../../js/pwa/install-manager.js';
 import { isDonationPopupEligible, dismissDonationPopup } from '../../../js/components/donation-popup.js';
 import {
+  extractDocumentExportModel,
   generateDocumentPdfBytes,
   generateDocxBytes,
   generateXlsxBytes,
-  generatePptxBytes
+  generatePptxBytes,
+  generateDocumentCsvBytes,
+  generateDocumentHtmlBytes
 } from '../../../shared/document-engine/office-export.js';
 import {
   verifyGeneratedDocument,
   parsePageRange
 } from '../../../shared/document-engine/export-verifier.js';
+import { calculateDocumentTotals } from '../../../shared/document-engine/calculation-engine.js';
 import { STRUCTURED_DOC_SCHEMAS } from '../../../templates/documents/structured-docs.js';
+import { INVOICE_SCHEMA } from '../../../templates/documents/invoice-creator.js';
+import JSZip from '../../../assets/vendor/jszip.esm.js';
+import { PDFDocument } from '../../../assets/vendor/pdf-lib.esm.js';
 import workerApi, { sanitizeOwnerSettings } from '../../../workers/owner-api.js';
 
 function createMemStorage() {
@@ -140,29 +147,59 @@ test('Module 5: Donation popup enforces 24h cooldown, download lock suppression 
   assert.equal(isDonationPopupEligible({ storage: store, now: 1_000_000 + 25 * 3600 * 1000, config: baseCfg }), true);
 });
 
-test('Module 7: Verified PDF (page slicing), DOCX, XLSX & PPTX document export builders', async () => {
-  const schema = STRUCTURED_DOC_SCHEMAS['resume-builder'];
-  const state = { ...schema.defaults, ...(schema.sampleOverrides || {}), documentNumber: 'CV-42' };
-  const computed = { finalTotal: 0 };
+test('Module 7: Verified PDF (portrait/landscape/receipt & page slicing), DOCX, XLSX, PPTX, CSV & HTML document export builders', async () => {
+  // 1. Structured Doc (Resume Builder narrative & repeater sections must be preserved across exports)
+  const resumeSchema = STRUCTURED_DOC_SCHEMAS['resume-builder'];
+  const resumeState = { ...resumeSchema.defaults, documentNumber: 'CV-42' };
+  const resumeModel = extractDocumentExportModel({ schema: resumeSchema, state: resumeState, computed: {} });
+  assert.ok(resumeModel.narrativeBlocks.some((b) => /Experience/i.test(b.heading) && b.items.length >= 2));
 
-  const pdfAll = await generateDocumentPdfBytes({ schema, state, computed, pageRange: 'all' });
+  const pdfAll = await generateDocumentPdfBytes({ schema: resumeSchema, state: resumeState, computed: {}, layout: { template: 'emerald', pageSize: 'a4', orientation: 'landscape' }, pageRange: 'all' });
   const pdfCheck = await verifyGeneratedDocument(pdfAll, 'pdf');
   assert.equal(pdfCheck.ok, true);
   assert.ok(pdfCheck.pageCount >= 1);
+  const loadedLandscape = await PDFDocument.load(pdfAll);
+  const firstSize = loadedLandscape.getPage(0).getSize();
+  assert.ok(firstSize.width > firstSize.height, 'Landscape A4 PDF should have width > height');
 
   assert.deepEqual(parsePageRange('1,3-4', 5), [0, 2, 3]);
 
-  const docx = await generateDocxBytes({ schema, state, computed });
+  const docx = await generateDocxBytes({ schema: resumeSchema, state: resumeState, computed: {} });
   const docxCheck = await verifyGeneratedDocument(docx, 'docx');
   assert.equal(docxCheck.ok, true);
+  const docxZip = await JSZip.loadAsync(docx);
+  const wordXml = await docxZip.file('word/document.xml').async('string');
+  assert.match(wordXml, /Ananya Krishnan/);
+  assert.match(wordXml, /Professional Summary/);
 
-  const xlsx = await generateXlsxBytes({ schema, state, computed });
-  const xlsxCheck = await verifyGeneratedDocument(xlsx, 'xlsx');
-  assert.equal(xlsxCheck.ok, true);
+  // 2. Commercial GST Invoice (computed lines, tax split, CSV, HTML, XLSX, multi-slide PPTX & 80mm Receipt PDF)
+  const invState = { ...INVOICE_SCHEMA.defaults, documentNumber: 'INV-2026-99' };
+  const invComputed = calculateDocumentTotals(invState);
+  const invModel = extractDocumentExportModel({ schema: INVOICE_SCHEMA, state: invState, computed: invComputed });
+  assert.equal(invModel.tableRows.length, 2);
+  assert.ok(invModel.parties.length === 2);
+  assert.ok(invModel.summaryRows.some(([k]) => /Grand Total/i.test(k)));
 
-  const pptx = await generatePptxBytes({ schema, state, computed });
-  const pptxCheck = await verifyGeneratedDocument(pptx, 'pptx');
-  assert.equal(pptxCheck.ok, true);
+  const receiptPdf = await generateDocumentPdfBytes({ schema: INVOICE_SCHEMA, state: invState, computed: invComputed, layout: { template: 'thermal', pageSize: 'receipt', orientation: 'portrait' } });
+  assert.equal((await verifyGeneratedDocument(receiptPdf, 'pdf')).ok, true);
+  const loadedReceipt = await PDFDocument.load(receiptPdf);
+  assert.ok(loadedReceipt.getPage(0).getSize().width < 320, '80mm receipt PDF should use narrow receipt width');
+
+  const xlsx = await generateXlsxBytes({ schema: INVOICE_SCHEMA, state: invState, computed: invComputed });
+  assert.equal((await verifyGeneratedDocument(xlsx, 'xlsx')).ok, true);
+
+  const pptx = await generatePptxBytes({ schema: INVOICE_SCHEMA, state: invState, computed: invComputed });
+  assert.equal((await verifyGeneratedDocument(pptx, 'pptx')).ok, true);
+
+  const csv = await generateDocumentCsvBytes({ schema: INVOICE_SCHEMA, state: invState, computed: invComputed });
+  const csvCheck = await verifyGeneratedDocument(csv, 'csv');
+  assert.equal(csvCheck.ok, true);
+  assert.match(new TextDecoder().decode(csv), /Apex Digital Studio/);
+
+  const html = await generateDocumentHtmlBytes({ schema: INVOICE_SCHEMA, state: invState, computed: invComputed, layout: { template: 'crimson' } });
+  const htmlCheck = await verifyGeneratedDocument(html, 'html');
+  assert.equal(htmlCheck.ok, true);
+  assert.match(new TextDecoder().decode(html), /INV-2026-99/);
 });
 
 test('Module 9: Worker /api/assistant & owner settings sanitizer protect secrets and reject unsafe inputs', async () => {

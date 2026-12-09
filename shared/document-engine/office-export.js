@@ -12,209 +12,622 @@ function escXml(val) {
     .replaceAll("'", '&apos;');
 }
 
+function escHtml(val) {
+  return String(val ?? '')
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;')
+    .replaceAll("'", '&#39;');
+}
+
 function toWinAnsiSafe(val) {
   return String(val ?? '')
     .replaceAll('₹', 'Rs.')
     .replaceAll('€', 'EUR ')
     .replaceAll('£', 'GBP ')
+    .replaceAll('¥', 'JPY ')
     .replaceAll('—', '-')
     .replaceAll('–', '-')
     .replaceAll('→', '->')
+    .replaceAll('←', '<-')
     .replaceAll('·', '|')
     .replaceAll('•', '*')
     .replaceAll('…', '...')
+    .replaceAll('’', "'")
+    .replaceAll('‘', "'")
+    .replaceAll('“', '"')
+    .replaceAll('”', '"')
     .replace(/[^\x20-\x7E\xA0-\xFF]/g, '');
 }
 
 function wrapText(text, maxChars = 84) {
-  const words = String(text || '').split(/\s+/).filter(Boolean);
-  const lines = [];
-  let line = '';
-  for (const w of words) {
-    if ((line ? `${line} ${w}` : w).length > maxChars) {
-      if (line) lines.push(line);
-      line = w;
-    } else {
-      line = line ? `${line} ${w}` : w;
+  const rawParagraphs = String(text ?? '').split(/\r?\n/);
+  const out = [];
+  for (const para of rawParagraphs) {
+    const words = para.trim().split(/\s+/).filter(Boolean);
+    if (words.length === 0) {
+      out.push('');
+      continue;
     }
+    let line = '';
+    for (const w of words) {
+      if ((line ? `${line} ${w}` : w).length > maxChars) {
+        if (line) out.push(line);
+        if (w.length > maxChars) {
+          for (let i = 0; i < w.length; i += maxChars) {
+            out.push(w.slice(i, i + maxChars));
+          }
+          line = '';
+        } else {
+          line = w;
+        }
+      } else {
+        line = line ? `${line} ${w}` : w;
+      }
+    }
+    if (line) out.push(line);
   }
-  if (line) lines.push(line);
-  return lines.length ? lines : [''];
+  return out.length ? out : [''];
+}
+
+const TEMPLATE_COLORS = Object.freeze({
+  modern: { rgb: [0.31, 0.27, 0.9], hex: '#4F46E5' },
+  classic: { rgb: [0.06, 0.09, 0.16], hex: '#0F172A' },
+  emerald: { rgb: [0.02, 0.47, 0.34], hex: '#059669' },
+  crimson: { rgb: [0.75, 0.09, 0.25], hex: '#BE123C' },
+  minimal: { rgb: [0.28, 0.33, 0.41], hex: '#475569' },
+  thermal: { rgb: [0.12, 0.16, 0.23], hex: '#1E293B' }
+});
+
+function getAccentPalette(templateId = 'modern') {
+  return TEMPLATE_COLORS[templateId] || TEMPLATE_COLORS.modern;
 }
 
 /**
- * Extracts normalized metadata, tabular rows, and narrative sections across all 22 document schemas.
+ * Extracts normalized issuer, parties, metadata, narrative blocks, itemized rows,
+ * HSN summaries, totals, notes, terms, and signatory across all 22 document schemas.
  */
-export function extractDocumentExportModel({ schema, state = {}, computed = {} }) {
-  const title = schema.documentTitle || schema.name || 'EverydayKit Document';
+export function extractDocumentExportModel({ schema = {}, state = {}, computed = {}, layout = {} }) {
+  const title = typeof schema.resolveTitle === 'function'
+    ? schema.resolveTitle(state)
+    : (schema.documentTitle || schema.name || 'EverydayKit Document');
   const docNo = state.documentNumber || 'DRAFT';
   const currency = state.currency || 'INR';
 
+  const issuer = {
+    name: String(state.businessName || state.employerName || '').trim(),
+    address: String(state.businessAddress || '').trim(),
+    phone: String(state.businessPhone || '').trim(),
+    email: String(state.businessEmail || '').trim(),
+    gstin: String(state.businessGstin || '').trim(),
+    state: String(state.businessState || '').trim(),
+    reverseCharge: Boolean(state.reverseCharge),
+    logoDataUrl: typeof state.businessLogo === 'string' && state.businessLogo.startsWith('data:image/')
+      ? state.businessLogo
+      : ''
+  };
+
+  const parties = [];
+  for (const party of schema.parties || []) {
+    const lines = [];
+    for (const f of party.fields || []) {
+      const val = state[f.field];
+      if (val !== undefined && val !== null && String(val).trim() !== '') {
+        lines.push(f.prefix ? `${f.prefix}${val}` : String(val).trim());
+      }
+    }
+    if (lines.length > 0) {
+      parties.push({ title: party.title, lines });
+    }
+  }
+
+  const seenMetaFields = new Set([
+    'businessName', 'employerName', 'businessLogo', 'businessAddress',
+    'businessPhone', 'businessEmail', 'businessGstin', 'businessState',
+    'documentNumber', 'notes', 'terms', 'signatoryName', 'reverseCharge'
+  ]);
+  for (const p of schema.parties || []) {
+    for (const f of p.fields || []) seenMetaFields.add(f.field);
+  }
+
   const metaPairs = [];
-  const skipKeys = new Set([
-    'items', 'earnings', 'deductions', 'sections', 'experiences', 'steps',
-    'agenda', 'clauses', 'findings', 'businessLogo', 'notes', 'terms'
+  if (Array.isArray(schema.previewMeta) && schema.previewMeta.length > 0) {
+    for (const m of schema.previewMeta) {
+      const val = state[m.field];
+      if (val !== undefined && val !== null && String(val).trim() !== '') {
+        metaPairs.push({ label: m.label, value: String(val).trim() });
+        seenMetaFields.add(m.field);
+      }
+    }
+  }
+
+  const narrativeSkipKeys = new Set([
+    'items', 'earnings', 'deductions', 'sections', 'experience', 'experiences',
+    'docSteps', 'sopSteps', 'clauses', 'actionItems', 'findings', 'milestones',
+    'executiveSummary', 'scopeDetails', 'openingHook', 'bodyDetails', 'closingNote',
+    'paragraphOne', 'paragraphTwo', 'summary', 'overview', 'prerequisites',
+    'procedureTitle', 'scope', 'purpose', 'agendaSummary', 'executiveOverview',
+    'recommendation', 'citationText', 'goalSummary', 'customParagraph'
   ]);
 
-  for (const sec of schema.sections || []) {
-    for (const f of sec.fields || []) {
-      if (skipKeys.has(f.name) || f.type === 'repeater' || f.type === 'file') continue;
-      const val = state[f.name];
-      if (val !== undefined && val !== null && String(val).trim() !== '') {
-        metaPairs.push({ label: f.label, value: String(val) });
+  if (metaPairs.length === 0) {
+    for (const sec of schema.sections || []) {
+      if (typeof sec.visibleWhen === 'function' && !sec.visibleWhen(state)) continue;
+      for (const f of sec.fields || []) {
+        if (typeof f.visibleWhen === 'function' && !f.visibleWhen(state)) continue;
+        if (seenMetaFields.has(f.name) || narrativeSkipKeys.has(f.name) || f.type === 'repeater' || f.type === 'logo' || f.type === 'file') continue;
+        const val = state[f.name];
+        if (val !== undefined && val !== null && String(val).trim() !== '') {
+          metaPairs.push({ label: f.label, value: String(val).trim() });
+        }
       }
     }
   }
 
+  // Narrative Blocks for Letters, Structured Docs (Resume, SOP, Policy, MoM, Cert, Report, Tech Docs, Proposals)
+  const narrativeBlocks = [];
+  if (schema.kind === 'letter' && typeof schema.buildLetterParagraphs === 'function') {
+    const paragraphs = schema.buildLetterParagraphs(state).filter(Boolean);
+    if (paragraphs.length > 0) {
+      narrativeBlocks.push({ heading: '', body: '', items: [], paragraphs });
+    }
+  } else if (schema.kind === 'structured-doc' && typeof schema.buildSections === 'function') {
+    for (const blk of schema.buildSections(state)) {
+      if (!blk) continue;
+      narrativeBlocks.push({
+        heading: blk.heading || '',
+        body: blk.body ? String(blk.body) : '',
+        items: Array.isArray(blk.items) ? blk.items.map((x) => String(x)) : [],
+        paragraphs: []
+      });
+    }
+  } else if (schema.kind === 'proposal') {
+    if (state.executiveSummary) {
+      narrativeBlocks.push({ heading: 'Executive Summary', body: String(state.executiveSummary), items: [], paragraphs: [] });
+    }
+    if (state.scopeDetails) {
+      narrativeBlocks.push({ heading: 'Scope & Approach', body: String(state.scopeDetails), items: [], paragraphs: [] });
+    }
+  }
+
+  // Tabular Items & HSN Summary
   let tableHeaders = [];
   let tableRows = [];
-  if (Array.isArray(state.items) && state.items.length > 0) {
-    tableHeaders = ['Item / Description', 'Qty', 'Unit Price', 'Tax %', 'Line Total'];
-    const rowItems = Array.isArray(computed.items) ? computed.items : state.items;
-    tableRows = rowItems.map((it) => {
-      const qty = Number(it.quantity ?? it.qty ?? 1);
-      const rate = Number(it.unitPrice ?? it.rate ?? 0);
-      const tax = Number(it.taxRate ?? 0);
-      const total = it.lineTotal !== undefined ? it.lineTotal : qty * rate * (1 + tax / 100);
-      return [
-        String(it.description || it.name || 'Line item'),
-        String(qty),
-        formatMoney(rate, currency),
-        `${tax}%`,
-        formatMoney(total, currency)
-      ];
-    });
-  } else if (Array.isArray(state.earnings) || Array.isArray(state.deductions)) {
-    tableHeaders = ['Pay Component', 'Type', 'Amount'];
-    for (const e of state.earnings || []) {
+  const showHsn = Boolean(schema.showHsn);
+  const showTax = schema.showTax !== false;
+  const showDiscount = schema.showDiscount !== false;
+  const showPricing = schema.showPricing !== false;
+
+  if (schema.kind === 'salary-slip' && (Array.isArray(state.earnings) || Array.isArray(state.deductions))) {
+    tableHeaders = ['Pay Component', 'Category', 'Amount'];
+    for (const e of computed.earnings || state.earnings || []) {
       tableRows.push([String(e.label || 'Earning'), 'Earning', formatMoney(Number(e.amount || 0), currency)]);
     }
-    for (const d of state.deductions || []) {
+    for (const d of computed.deductions || state.deductions || []) {
       tableRows.push([String(d.label || 'Deduction'), 'Deduction', formatMoney(Number(d.amount || 0), currency)]);
     }
-  } else {
-    // Check structured list fields (experiences, steps, agenda, sections, clauses, findings)
-    for (const listKey of ['sections', 'experiences', 'steps', 'agenda', 'clauses', 'findings']) {
-      if (Array.isArray(state[listKey]) && state[listKey].length > 0) {
-        tableHeaders = ['Section / Entry', 'Owner / Role', 'Details'];
-        tableRows = state[listKey].map((row, idx) => [
-          String(row.title || row.heading || row.role || row.step || `Entry ${idx + 1}`),
-          String(row.owner || row.company || row.period || ''),
-          String(row.body || row.summary || row.detail || row.notes || '')
-        ]);
-        break;
-      }
-    }
+  } else if (Array.isArray(computed.lines) && computed.lines.length > 0) {
+    tableHeaders = ['#', 'Description'];
+    if (showHsn) tableHeaders.push('HSN/SAC');
+    tableHeaders.push('Qty', 'Unit');
+    if (showPricing) tableHeaders.push('Rate');
+    if (showPricing && showDiscount) tableHeaders.push('Disc %');
+    if (showPricing && showTax) tableHeaders.push('Tax %');
+    if (showPricing) tableHeaders.push('Amount');
+
+    tableRows = computed.lines.map((line) => {
+      const cells = [String(line.index), String(line.description || '-')];
+      if (showHsn) cells.push(String(line.hsn || '-'));
+      cells.push(String(line.qty), String(line.unit || 'pcs'));
+      if (showPricing) cells.push(formatMoney(line.unitPrice, currency));
+      if (showPricing && showDiscount) cells.push(`${line.discountPct}%`);
+      if (showPricing && showTax) cells.push(`${line.taxPct}%`);
+      if (showPricing) cells.push(formatMoney(line.lineTotal, currency));
+      return cells;
+    });
+  } else if (Array.isArray(state.items) && state.items.length > 0) {
+    tableHeaders = ['#', 'Description'];
+    if (showHsn) tableHeaders.push('HSN/SAC');
+    tableHeaders.push('Qty', 'Unit');
+    if (showPricing) tableHeaders.push('Rate');
+    if (showPricing && showDiscount) tableHeaders.push('Disc %');
+    if (showPricing && showTax) tableHeaders.push('Tax %');
+    if (showPricing) tableHeaders.push('Amount');
+
+    tableRows = state.items.map((it, idx) => {
+      const qty = Number(it.qty ?? it.quantity ?? 1);
+      const rate = Number(it.unitPrice ?? it.rate ?? 0);
+      const discPct = Number(it.discountPct ?? 0);
+      const taxPct = Number(it.taxPct ?? it.taxRate ?? 0);
+      const net = qty * rate * (1 - discPct / 100);
+      const total = it.lineTotal !== undefined ? it.lineTotal : net * (1 + taxPct / 100);
+      const cells = [String(idx + 1), String(it.description || it.name || 'Line item')];
+      if (showHsn) cells.push(String(it.hsn || '-'));
+      cells.push(String(qty), String(it.unit || 'pcs'));
+      if (showPricing) cells.push(formatMoney(rate, currency));
+      if (showPricing && showDiscount) cells.push(`${discPct}%`);
+      if (showPricing && showTax) cells.push(`${taxPct}%`);
+      if (showPricing) cells.push(formatMoney(total, currency));
+      return cells;
+    });
   }
 
+  let hsnSummaryHeaders = [];
+  let hsnSummaryRows = [];
+  if (showHsn && Array.isArray(computed.hsnSummary) && computed.hsnSummary.some((h) => h.hsn !== 'N/A')) {
+    const isInter = Boolean(computed.supply && computed.supply.isInterState);
+    hsnSummaryHeaders = isInter
+      ? ['HSN/SAC', 'Taxable', 'IGST', 'Total Tax']
+      : ['HSN/SAC', 'Taxable', 'CGST', 'SGST', 'Total Tax'];
+    hsnSummaryRows = computed.hsnSummary.map((h) =>
+      isInter
+        ? [h.hsn, formatMoney(h.taxable, currency), formatMoney(h.igst, currency), formatMoney(h.totalTax, currency)]
+        : [h.hsn, formatMoney(h.taxable, currency), formatMoney(h.cgst, currency), formatMoney(h.sgst, currency), formatMoney(h.totalTax, currency)]
+    );
+  }
+
+  // Detailed Financial / Totals Summary
   const summaryRows = [];
-  if (computed.subtotal !== undefined) summaryRows.push(['Subtotal', formatMoney(computed.subtotal, currency)]);
-  if (computed.taxTotal !== undefined) summaryRows.push(['Total Tax', formatMoney(computed.taxTotal, currency)]);
-  if (computed.finalTotal !== undefined) summaryRows.push(['Grand Total', formatMoney(computed.finalTotal, currency)]);
-  if (computed.netPay !== undefined) summaryRows.push(['Net Pay', formatMoney(computed.netPay, currency)]);
-  if (computed.amountInWords) summaryRows.push(['Amount in Words', String(computed.amountInWords)]);
+  if (schema.kind === 'salary-slip' && computed.netPay !== undefined) {
+    if (computed.grossEarnings !== undefined) summaryRows.push(['Gross Earnings', formatMoney(computed.grossEarnings, currency)]);
+    if (computed.totalDeductions !== undefined) summaryRows.push(['Total Deductions', formatMoney(computed.totalDeductions, currency)]);
+    summaryRows.push(['Net Payable', formatMoney(computed.netPay, currency)]);
+    if (computed.netPayInWords) summaryRows.push(['Net Pay in Words', String(computed.netPayInWords)]);
+  } else if (schema.kind === 'receipt-simple') {
+    const amt = Number(state.amountReceived || 0);
+    summaryRows.push(['Amount Received', formatMoney(amt, currency)]);
+    if (computed.amountInWords) summaryRows.push(['Received Amount in Words', String(computed.amountInWords)]);
+  } else if (showPricing && computed) {
+    if (computed.lineSubtotal !== undefined) summaryRows.push(['Line Subtotal', formatMoney(computed.lineSubtotal, currency)]);
+    else if (computed.subtotal !== undefined) summaryRows.push(['Subtotal', formatMoney(computed.subtotal, currency)]);
+
+    if (computed.itemDiscountTotal > 0) summaryRows.push(['Item Discounts', `-${formatMoney(computed.itemDiscountTotal, currency)}`]);
+    if (computed.overallDiscount > 0) summaryRows.push(['Overall Discount', `-${formatMoney(computed.overallDiscount, currency)}`]);
+    if (computed.taxableAmount !== undefined) summaryRows.push(['Taxable Amount', formatMoney(computed.taxableAmount, currency)]);
+
+    if (showTax && computed.totalTax > 0) {
+      if (computed.supply && computed.supply.isInterState) {
+        summaryRows.push(['IGST', formatMoney(computed.igstTotal, currency)]);
+      } else {
+        summaryRows.push(['CGST', formatMoney(computed.cgstTotal, currency)]);
+        summaryRows.push(['SGST', formatMoney(computed.sgstTotal, currency)]);
+      }
+    } else if (computed.taxTotal !== undefined) {
+      summaryRows.push(['Total Tax', formatMoney(computed.taxTotal, currency)]);
+    }
+
+    if (computed.additionalCharges > 0) summaryRows.push(['Additional Charges', formatMoney(computed.additionalCharges, currency)]);
+    if (computed.roundOff && computed.roundOff !== 0) {
+      summaryRows.push(['Round Off', `${computed.roundOff > 0 ? '+' : ''}${formatMoney(computed.roundOff, currency)}`]);
+    }
+    if (computed.finalTotal !== undefined) summaryRows.push(['Grand Total', formatMoney(computed.finalTotal, currency)]);
+    if (computed.amountInWords) summaryRows.push(['Amount in Words', String(computed.amountInWords)]);
+  }
 
   return {
     title,
     docNo,
     currency,
+    issuer,
+    parties,
     metaPairs,
+    narrativeBlocks,
     tableHeaders,
     tableRows,
+    hsnSummaryHeaders,
+    hsnSummaryRows,
     summaryRows,
-    notes: String(state.notes || ''),
-    terms: String(state.terms || '')
+    notes: String(state.notes || '').trim(),
+    terms: String(state.terms || '').trim(),
+    signatoryName: String(state.signatoryName || '').trim(),
+    layout: {
+      template: layout.template || schema.defaultTemplate || 'modern',
+      pageSize: layout.pageSize || schema.defaultPageSize || 'a4',
+      orientation: layout.orientation || 'portrait'
+    }
   };
 }
 
+function estimateColumnWidths(headers, rows, totalWidth) {
+  const count = headers.length;
+  if (count === 0) return [];
+  const weights = headers.map((h, idx) => {
+    const headerLen = String(h).length;
+    let maxRowLen = headerLen;
+    for (const r of rows.slice(0, 25)) {
+      maxRowLen = Math.max(maxRowLen, Math.min(40, String(r[idx] ?? '').length));
+    }
+    if (/description|item|component/i.test(String(h))) return Math.max(18, maxRowLen * 1.4);
+    if (String(h) === '#') return 4;
+    return Math.max(7, maxRowLen * 0.9);
+  });
+  const totalWeight = weights.reduce((a, b) => a + b, 0) || count;
+  return weights.map((w) => (w / totalWeight) * totalWidth);
+}
+
 /**
- * Generates a real multi-page vector PDF via pdf-lib with optional selected-page slicing.
+ * Generates a real multi-page vector PDF via pdf-lib supporting Portrait/Landscape,
+ * 80mm Receipt width, logo embedding, structured docs, tables, HSN summary & selected-page slicing.
  */
-export async function generateDocumentPdfBytes({ schema, state, computed, pageRange = 'all' }) {
-  const model = extractDocumentExportModel({ schema, state, computed });
+export async function generateDocumentPdfBytes({ schema, state, computed, layout = {}, pageRange = 'all' }) {
+  const model = extractDocumentExportModel({ schema, state, computed, layout });
   const fullPdf = await PDFDocument.create();
   const font = await fullPdf.embedFont(StandardFonts.Helvetica);
   const bold = await fullPdf.embedFont(StandardFonts.HelveticaBold);
 
-  const W = 595;
-  const H = 842;
-  const margin = 44;
+  const isReceipt = model.layout.pageSize === 'receipt';
+  const isLandscape = !isReceipt && model.layout.orientation === 'landscape';
+  const W = isReceipt ? 260 : (isLandscape ? 842 : 595);
+  const H = isReceipt ? 842 : (isLandscape ? 595 : 842);
+  const margin = isReceipt ? 16 : 40;
+  const contentWidth = W - margin * 2;
+  const wrapChars = isReceipt ? 38 : (isLandscape ? 124 : 84);
+  const [ar, ag, ab] = getAccentPalette(model.layout.template).rgb;
+  const accentColor = rgb(ar, ag, ab);
+
+  let embeddedLogo = null;
+  if (model.issuer.logoDataUrl) {
+    try {
+      const b64 = model.issuer.logoDataUrl.split(',')[1];
+      if (b64 && typeof atob === 'function') {
+        const bin = atob(b64);
+        const bytes = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        if (model.issuer.logoDataUrl.startsWith('data:image/png')) {
+          embeddedLogo = await fullPdf.embedPng(bytes);
+        } else if (model.issuer.logoDataUrl.startsWith('data:image/jpeg') || model.issuer.logoDataUrl.startsWith('data:image/jpg')) {
+          embeddedLogo = await fullPdf.embedJpg(bytes);
+        }
+      }
+    } catch {
+      embeddedLogo = null;
+    }
+  }
+
   let page = fullPdf.addPage([W, H]);
   let y = H - margin;
 
   const ensureSpace = (needed = 24) => {
-    if (y - needed < margin + 28) {
+    if (y - needed < margin + 26) {
       page = fullPdf.addPage([W, H]);
       y = H - margin;
     }
   };
 
-  // Header band
-  page.drawText(toWinAnsiSafe(model.title.toUpperCase()), { x: margin, y, size: 17, font: bold, color: rgb(0.11, 0.12, 0.16) });
-  page.drawText(toWinAnsiSafe(`#${model.docNo}`), { x: W - margin - 110, y, size: 12, font: bold, color: rgb(0.42, 0.31, 0.92) });
-  y -= 24;
-  page.drawLine({ start: { x: margin, y }, end: { x: W - margin, y }, thickness: 1.2, color: rgb(0.55, 0.45, 0.97) });
-  y -= 18;
-
-  // Metadata pairs
-  for (const m of model.metaPairs) {
-    const valLines = wrapText(`${m.label}: ${m.value}`, 86);
-    for (const ln of valLines) {
-      ensureSpace(16);
-      page.drawText(toWinAnsiSafe(ln), { x: margin, y, size: 10, font, color: rgb(0.18, 0.2, 0.25) });
-      y -= 14;
-    }
+  // Top Header Band
+  const logoOffset = embeddedLogo ? 42 : 0;
+  if (embeddedLogo) {
+    const dims = embeddedLogo.scaleToFit(34, 34);
+    page.drawImage(embeddedLogo, { x: margin, y: y - dims.height + 8, width: dims.width, height: dims.height });
   }
 
-  // Table rows
-  if (model.tableRows.length > 0) {
-    y -= 10;
-    ensureSpace(28);
-    page.drawText(toWinAnsiSafe(model.tableHeaders.join('   |   ')), { x: margin, y, size: 10, font: bold, color: rgb(0.1, 0.11, 0.14) });
-    y -= 14;
-    page.drawLine({ start: { x: margin, y }, end: { x: W - margin, y }, thickness: 0.7, color: rgb(0.8, 0.82, 0.86) });
-    y -= 12;
+  const titleText = toWinAnsiSafe(model.title.toUpperCase());
+  const docNoText = toWinAnsiSafe(`#${model.docNo}`);
+  const titleSize = isReceipt ? 12 : 16;
+  const docNoSize = isReceipt ? 9.5 : 11;
+  const docNoWidth = bold.widthOfTextAtSize(docNoText, docNoSize);
 
-    for (const row of model.tableRows) {
-      const wrapped = wrapText(row.filter(Boolean).join('  -  '), 84);
-      for (const ln of wrapped) {
-        ensureSpace(16);
-        page.drawText(toWinAnsiSafe(ln), { x: margin, y, size: 9.5, font, color: rgb(0.16, 0.18, 0.22) });
+  page.drawText(titleText, { x: margin + logoOffset, y, size: titleSize, font: bold, color: rgb(0.08, 0.1, 0.14) });
+  if (!isReceipt) {
+    page.drawText(docNoText, { x: Math.max(margin, W - margin - docNoWidth), y, size: docNoSize, font: bold, color: accentColor });
+  } else {
+    y -= 15;
+    page.drawText(docNoText, { x: margin, y, size: docNoSize, font: bold, color: accentColor });
+  }
+  y -= 18;
+
+  // Issuer block
+  if (model.issuer.name) {
+    page.drawText(toWinAnsiSafe(model.issuer.name), { x: margin + logoOffset, y, size: isReceipt ? 9.5 : 11, font: bold, color: accentColor });
+    y -= 14;
+  }
+  const issuerSub = [
+    ...wrapText(model.issuer.address, wrapChars),
+    [model.issuer.phone, model.issuer.email].filter(Boolean).join(' | '),
+    model.issuer.gstin ? `GSTIN: ${model.issuer.gstin}` : '',
+    model.issuer.state ? `State: ${model.issuer.state}` : '',
+    model.issuer.reverseCharge ? 'Reverse Charge Applicable' : ''
+  ].filter(Boolean);
+
+  for (const line of issuerSub) {
+    ensureSpace(14);
+    page.drawText(toWinAnsiSafe(line), { x: margin, y, size: isReceipt ? 8 : 9, font, color: rgb(0.32, 0.36, 0.44) });
+    y -= 12;
+  }
+
+  y -= 4;
+  page.drawLine({ start: { x: margin, y }, end: { x: W - margin, y }, thickness: 1.4, color: accentColor });
+  y -= 14;
+
+  // Parties & Metadata
+  for (const party of model.parties) {
+    ensureSpace(24);
+    page.drawText(toWinAnsiSafe(party.title.toUpperCase()), { x: margin, y, size: 8.5, font: bold, color: accentColor });
+    y -= 12;
+    for (const pLine of party.lines) {
+      for (const wrapped of wrapText(pLine, wrapChars)) {
+        ensureSpace(14);
+        page.drawText(toWinAnsiSafe(wrapped), { x: margin, y, size: isReceipt ? 8.5 : 9.5, font, color: rgb(0.14, 0.16, 0.22) });
+        y -= 12.5;
+      }
+    }
+    y -= 4;
+  }
+
+  if (model.metaPairs.length > 0) {
+    for (const m of model.metaPairs) {
+      for (const ln of wrapText(`${m.label}: ${m.value}`, wrapChars)) {
+        ensureSpace(14);
+        page.drawText(toWinAnsiSafe(ln), { x: margin, y, size: isReceipt ? 8.5 : 9.5, font, color: rgb(0.18, 0.2, 0.25) });
+        y -= 13;
+      }
+    }
+    y -= 6;
+  }
+
+  // Narrative Blocks (Letters, Resumes, SOPs, Policies, Certificates, MoM, Proposals)
+  for (const blk of model.narrativeBlocks) {
+    if (blk.heading) {
+      ensureSpace(22);
+      page.drawText(toWinAnsiSafe(blk.heading.toUpperCase()), { x: margin, y, size: 10, font: bold, color: accentColor });
+      y -= 14;
+    }
+    if (blk.body) {
+      for (const ln of wrapText(blk.body, wrapChars)) {
+        ensureSpace(14);
+        page.drawText(toWinAnsiSafe(ln), { x: margin, y, size: 9.8, font, color: rgb(0.14, 0.16, 0.22) });
+        y -= 13.5;
+      }
+      y -= 4;
+    }
+    for (const para of blk.paragraphs || []) {
+      for (const ln of wrapText(para, wrapChars)) {
+        ensureSpace(14);
+        page.drawText(toWinAnsiSafe(ln), { x: margin, y, size: 10, font, color: rgb(0.14, 0.16, 0.22) });
         y -= 14;
+      }
+      y -= 6;
+    }
+    for (const item of blk.items || []) {
+      for (const ln of wrapText(`* ${item}`, wrapChars)) {
+        ensureSpace(14);
+        page.drawText(toWinAnsiSafe(ln), { x: margin + 6, y, size: 9.5, font, color: rgb(0.16, 0.18, 0.24) });
+        y -= 13.5;
+      }
+    }
+    if (blk.heading || blk.items?.length) y -= 6;
+  }
+
+  // Itemized / Salary Table helper
+  const drawTable = (headers, rows, titleLabel = '') => {
+    if (!rows.length || !headers.length) return;
+    y -= 6;
+    if (titleLabel) {
+      ensureSpace(24);
+      page.drawText(toWinAnsiSafe(titleLabel.toUpperCase()), { x: margin, y, size: 9, font: bold, color: accentColor });
+      y -= 13;
+    }
+    if (isReceipt) {
+      for (const row of rows) {
+        const line = row.filter(Boolean).join(' | ');
+        for (const ln of wrapText(line, wrapChars)) {
+          ensureSpace(13);
+          page.drawText(toWinAnsiSafe(ln), { x: margin, y, size: 8, font, color: rgb(0.14, 0.16, 0.22) });
+          y -= 11;
+        }
+      }
+      return;
+    }
+
+    const colWidths = estimateColumnWidths(headers, rows, contentWidth);
+    const drawHeaderRow = () => {
+      ensureSpace(26);
+      page.drawRectangle({ x: margin, y: y - 4, width: contentWidth, height: 17, color: rgb(0.95, 0.96, 0.98) });
+      let cx = margin + 4;
+      for (let i = 0; i < headers.length; i++) {
+        const txt = toWinAnsiSafe(headers[i]).slice(0, Math.max(4, Math.floor(colWidths[i] / 5.2)));
+        page.drawText(txt, { x: cx, y, size: 8.5, font: bold, color: rgb(0.08, 0.1, 0.14) });
+        cx += colWidths[i];
+      }
+      y -= 16;
+    };
+
+    drawHeaderRow();
+
+    for (const row of rows) {
+      const wrappedCols = row.map((cell, i) => {
+        const maxCh = Math.max(6, Math.floor((colWidths[i] - 6) / 5.1));
+        return wrapText(cell ?? '', maxCh);
+      });
+      const maxLines = Math.max(...wrappedCols.map((c) => c.length));
+      const rowHeight = maxLines * 12 + 5;
+      if (y - rowHeight < margin + 26) {
+        page = fullPdf.addPage([W, H]);
+        y = H - margin;
+        drawHeaderRow();
+      }
+      let cx = margin + 4;
+      for (let i = 0; i < wrappedCols.length; i++) {
+        let cy = y;
+        for (const ln of wrappedCols[i]) {
+          page.drawText(toWinAnsiSafe(ln), { x: cx, y: cy, size: 8.5, font, color: rgb(0.16, 0.18, 0.24) });
+          cy -= 12;
+        }
+        cx += colWidths[i];
+      }
+      y -= rowHeight;
+      page.drawLine({ start: { x: margin, y: y + 4 }, end: { x: W - margin, y: y + 4 }, thickness: 0.4, color: rgb(0.88, 0.9, 0.93) });
+    }
+  };
+
+  drawTable(model.tableHeaders, model.tableRows);
+  drawTable(model.hsnSummaryHeaders, model.hsnSummaryRows, 'HSN / SAC Tax Summary');
+
+  // Summary Totals Block
+  if (model.summaryRows.length > 0) {
+    y -= 10;
+    ensureSpace(22);
+    page.drawLine({ start: { x: margin, y }, end: { x: W - margin, y }, thickness: 1, color: accentColor });
+    y -= 15;
+    for (const [k, v] of model.summaryRows) {
+      const isGrand = /total|net payable/i.test(k);
+      for (const ln of wrapText(`${k}: ${v}`, wrapChars)) {
+        ensureSpace(16);
+        page.drawText(toWinAnsiSafe(ln), {
+          x: margin,
+          y,
+          size: isReceipt ? (isGrand ? 10 : 8.5) : (isGrand ? 11.5 : 9.8),
+          font: isGrand || k.includes('GST') || k.includes('Subtotal') ? bold : font,
+          color: isGrand ? accentColor : rgb(0.12, 0.14, 0.19)
+        });
+        y -= isGrand ? 16 : 14;
       }
     }
   }
 
-  // Summary block
-  if (model.summaryRows.length > 0) {
-    y -= 10;
-    ensureSpace(20 * model.summaryRows.length);
-    page.drawLine({ start: { x: margin, y }, end: { x: W - margin, y }, thickness: 0.9, color: rgb(0.55, 0.45, 0.97) });
-    y -= 16;
-    for (const [k, v] of model.summaryRows) {
-      ensureSpace(18);
-      page.drawText(toWinAnsiSafe(`${k}: ${v}`), { x: margin, y, size: k === 'Grand Total' || k === 'Net Pay' ? 11.5 : 10, font: bold, color: rgb(0.1, 0.11, 0.15) });
-      y -= 16;
-    }
-  }
-
+  // Notes, Terms & Authorized Signatory
   if (model.notes) {
     y -= 8;
-    for (const ln of wrapText(`Notes: ${model.notes}`, 84)) {
-      ensureSpace(16);
-      page.drawText(toWinAnsiSafe(ln), { x: margin, y, size: 9.5, font, color: rgb(0.3, 0.32, 0.38) });
-      y -= 13;
+    ensureSpace(20);
+    page.drawText('NOTES', { x: margin, y, size: 8.5, font: bold, color: accentColor });
+    y -= 12;
+    for (const ln of wrapText(model.notes, wrapChars)) {
+      ensureSpace(14);
+      page.drawText(toWinAnsiSafe(ln), { x: margin, y, size: 9, font, color: rgb(0.28, 0.31, 0.38) });
+      y -= 12.5;
     }
   }
 
-  // Page numbers footer
+  if (model.terms) {
+    y -= 6;
+    ensureSpace(20);
+    page.drawText('TERMS & CONDITIONS', { x: margin, y, size: 8.5, font: bold, color: accentColor });
+    y -= 12;
+    for (const ln of wrapText(model.terms, wrapChars)) {
+      ensureSpace(14);
+      page.drawText(toWinAnsiSafe(ln), { x: margin, y, size: 9, font, color: rgb(0.28, 0.31, 0.38) });
+      y -= 12.5;
+    }
+  }
+
+  if (model.signatoryName) {
+    y -= 16;
+    ensureSpace(34);
+    const sigX = isReceipt ? margin : Math.max(margin, W - margin - 170);
+    page.drawLine({ start: { x: sigX, y }, end: { x: Math.min(W - margin, sigX + 165), y }, thickness: 0.8, color: rgb(0.3, 0.34, 0.42) });
+    y -= 12;
+    page.drawText(toWinAnsiSafe(model.signatoryName), { x: sigX, y, size: 9.5, font: bold, color: rgb(0.12, 0.14, 0.2) });
+  }
+
+  // Footer with Page Numbering
   const totalPages = fullPdf.getPageCount();
   for (let i = 0; i < totalPages; i++) {
     const p = fullPdf.getPage(i);
     p.drawText(toWinAnsiSafe(`Page ${i + 1} of ${totalPages} | Generated locally by EverydayKit`), {
       x: margin,
-      y: 22,
-      size: 8.5,
+      y: 18,
+      size: 8,
       font,
       color: rgb(0.45, 0.48, 0.55)
     });
@@ -231,10 +644,10 @@ export async function generateDocumentPdfBytes({ schema, state, computed, pageRa
 }
 
 /**
- * Generates a real OOXML Word (.docx) document archive via JSZip.
+ * Generates a real OOXML Word (.docx) document archive with tables, parties, narrative & summary via JSZip.
  */
-export async function generateDocxBytes({ schema, state, computed }) {
-  const model = extractDocumentExportModel({ schema, state, computed });
+export async function generateDocxBytes({ schema, state, computed, layout = {} }) {
+  const model = extractDocumentExportModel({ schema, state, computed, layout });
   const zip = new JSZip();
 
   zip.file('[Content_Types].xml',
@@ -253,22 +666,67 @@ export async function generateDocxBytes({ schema, state, computed }) {
     `</Relationships>`
   );
 
-  const p = (txt, bold = false) =>
-    `<w:p><w:r>${bold ? '<w:rPr><w:b/></w:rPr>' : ''}<w:t xml:space="preserve">${escXml(txt)}</w:t></w:r></w:p>`;
+  const p = (txt, bold = false, sizeHalfPts = 22) =>
+    `<w:p><w:r><w:rPr>${bold ? '<w:b/>' : ''}<w:sz w:val="${sizeHalfPts}"/></w:rPr><w:t xml:space="preserve">${escXml(txt)}</w:t></w:r></w:p>`;
 
-  const bodyParts = [
-    p(`${model.title} (#${model.docNo})`, true),
-    ...model.metaPairs.map((m) => p(`${m.label}: ${m.value}`)),
-    ...(model.tableRows.length ? [p(''), p(model.tableHeaders.join(' | '), true)] : []),
-    ...model.tableRows.map((r) => p(r.filter(Boolean).join(' | '))),
-    ...(model.summaryRows.length ? [p('')] : []),
-    ...model.summaryRows.map(([k, v]) => p(`${k}: ${v}`, true)),
-    ...(model.notes ? [p(''), p(`Notes: ${model.notes}`)] : [])
-  ];
+  const makeTable = (headers, rows) => {
+    if (!headers.length || !rows.length) return '';
+    const mkRow = (cells, isHead = false) =>
+      `<w:tr>${cells.map((c) => `<w:tc><w:p><w:r>${isHead ? '<w:rPr><w:b/></w:rPr>' : ''}<w:t xml:space="preserve">${escXml(c)}</w:t></w:r></w:p></w:tc>`).join('')}</w:tr>`;
+    return `<w:tbl><w:tblPr><w:tblBorders>` +
+      `<w:top w:val="single" w:sz="4" w:space="0" w:color="CBD5E1"/>` +
+      `<w:bottom w:val="single" w:sz="4" w:space="0" w:color="CBD5E1"/>` +
+      `<w:insideH w:val="single" w:sz="4" w:space="0" w:color="E2E8F0"/>` +
+      `</w:tblBorders></w:tblPr>${mkRow(headers, true)}${rows.map((r) => mkRow(r, false)).join('')}</w:tbl>`;
+  };
+
+  const parts = [p(`${model.title} (#${model.docNo})`, true, 32)];
+  if (model.issuer.name) parts.push(p(model.issuer.name, true, 24));
+  if (model.issuer.address) parts.push(p(model.issuer.address));
+  const issuerContact = [model.issuer.phone, model.issuer.email, model.issuer.gstin ? `GSTIN: ${model.issuer.gstin}` : ''].filter(Boolean).join(' | ');
+  if (issuerContact) parts.push(p(issuerContact));
+
+  for (const party of model.parties) {
+    parts.push(p(''));
+    parts.push(p(party.title, true, 22));
+    for (const ln of party.lines) parts.push(p(ln));
+  }
+
+  if (model.metaPairs.length) {
+    parts.push(p(''));
+    for (const m of model.metaPairs) parts.push(p(`${m.label}: ${m.value}`));
+  }
+
+  for (const blk of model.narrativeBlocks) {
+    parts.push(p(''));
+    if (blk.heading) parts.push(p(blk.heading, true, 24));
+    if (blk.body) parts.push(p(blk.body));
+    for (const para of blk.paragraphs || []) parts.push(p(para));
+    for (const item of blk.items || []) parts.push(p(`• ${item}`));
+  }
+
+  if (model.tableRows.length) {
+    parts.push(p(''));
+    parts.push(makeTable(model.tableHeaders, model.tableRows));
+  }
+  if (model.hsnSummaryRows.length) {
+    parts.push(p(''));
+    parts.push(p('HSN / SAC Tax Summary', true, 22));
+    parts.push(makeTable(model.hsnSummaryHeaders, model.hsnSummaryRows));
+  }
+
+  if (model.summaryRows.length) {
+    parts.push(p(''));
+    for (const [k, v] of model.summaryRows) parts.push(p(`${k}: ${v}`, true, 22));
+  }
+
+  if (model.notes) parts.push(p(''), p(`Notes: ${model.notes}`));
+  if (model.terms) parts.push(p(`Terms: ${model.terms}`));
+  if (model.signatoryName) parts.push(p(''), p(`Authorized Signatory: ${model.signatoryName}`, true));
 
   zip.file('word/document.xml',
     `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>` +
-    `<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>${bodyParts.join('')}</w:body></w:document>`
+    `<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>${parts.join('')}</w:body></w:document>`
   );
 
   return await zip.generateAsync({ type: 'uint8array' });
@@ -277,8 +735,8 @@ export async function generateDocxBytes({ schema, state, computed }) {
 /**
  * Generates a real OOXML Excel (.xlsx) workbook archive via JSZip.
  */
-export async function generateXlsxBytes({ schema, state, computed }) {
-  const model = extractDocumentExportModel({ schema, state, computed });
+export async function generateXlsxBytes({ schema, state, computed, layout = {} }) {
+  const model = extractDocumentExportModel({ schema, state, computed, layout });
   const zip = new JSZip();
 
   zip.file('[Content_Types].xml',
@@ -313,14 +771,36 @@ export async function generateXlsxBytes({ schema, state, computed }) {
 
   const rows = [
     [model.title, `#${model.docNo}`],
+    ...(model.issuer.name ? [['Issuer', model.issuer.name]] : []),
+    ...(model.issuer.gstin ? [['GSTIN', model.issuer.gstin]] : []),
+    ...model.parties.map((party) => [party.title, party.lines.join(' | ')]),
     ...model.metaPairs.map((m) => [m.label, m.value]),
+    ...model.narrativeBlocks.flatMap((b) => [
+      ...(b.heading ? [[b.heading, b.body || '']] : b.body ? [['Section', b.body]] : []),
+      ...(b.paragraphs || []).map((pr, idx) => [`Paragraph ${idx + 1}`, pr]),
+      ...(b.items || []).map((it, idx) => [`Item ${idx + 1}`, it])
+    ]),
     [],
     ...(model.tableRows.length ? [model.tableHeaders, ...model.tableRows] : []),
+    ...(model.hsnSummaryRows.length ? [[], ['HSN / SAC Summary'], model.hsnSummaryHeaders, ...model.hsnSummaryRows] : []),
     [],
-    ...model.summaryRows
+    ...model.summaryRows,
+    ...(model.notes ? [['Notes', model.notes]] : []),
+    ...(model.terms ? [['Terms', model.terms]] : []),
+    ...(model.signatoryName ? [['Authorized Signatory', model.signatoryName]] : [])
   ];
 
-  const colLetter = (idx) => String.fromCharCode(65 + (idx % 26));
+  const colLetter = (idx) => {
+    let n = idx + 1;
+    let out = '';
+    while (n > 0) {
+      const rem = (n - 1) % 26;
+      out = String.fromCharCode(65 + rem) + out;
+      n = Math.floor((n - 1) / 26);
+    }
+    return out;
+  };
+
   const xmlRows = rows.map((cols, rIdx) => {
     const cells = cols.map((val, cIdx) => {
       const ref = `${colLetter(cIdx)}${rIdx + 1}`;
@@ -338,11 +818,56 @@ export async function generateXlsxBytes({ schema, state, computed }) {
 }
 
 /**
- * Generates a real OOXML PowerPoint (.pptx) presentation deck via JSZip.
+ * Generates a multi-slide OOXML PowerPoint (.pptx) presentation deck via JSZip.
  */
-export async function generatePptxBytes({ schema, state, computed }) {
-  const model = extractDocumentExportModel({ schema, state, computed });
+export async function generatePptxBytes({ schema, state, computed, layout = {} }) {
+  const model = extractDocumentExportModel({ schema, state, computed, layout });
   const zip = new JSZip();
+
+  const slides = [];
+  slides.push({
+    heading: `${model.title} (#${model.docNo})`,
+    lines: [
+      model.issuer.name ? `Issuer: ${model.issuer.name}` : '',
+      ...model.parties.map((p) => `${p.title}: ${p.lines.join(', ')}`),
+      ...model.metaPairs.map((m) => `${m.label}: ${m.value}`)
+    ].filter(Boolean)
+  });
+
+  if (model.narrativeBlocks.length > 0) {
+    const nLines = [];
+    for (const blk of model.narrativeBlocks) {
+      if (blk.heading) nLines.push(blk.heading.toUpperCase());
+      if (blk.body) nLines.push(blk.body);
+      for (const para of blk.paragraphs || []) nLines.push(para);
+      for (const it of blk.items || []) nLines.push(`• ${it}`);
+    }
+    for (let i = 0; i < nLines.length; i += 8) {
+      slides.push({ heading: i === 0 ? 'Document Sections' : 'Document Sections (cont.)', lines: nLines.slice(i, i + 8) });
+    }
+  }
+
+  if (model.tableRows.length > 0) {
+    for (let i = 0; i < model.tableRows.length; i += 8) {
+      slides.push({
+        heading: i === 0 ? `Line Items (${model.tableHeaders.slice(0, 4).join(' / ')})` : 'Line Items (cont.)',
+        lines: model.tableRows.slice(i, i + 8).map((r) => r.filter(Boolean).join(' — '))
+      });
+    }
+  }
+
+  const finalLines = [
+    ...model.summaryRows.map(([k, v]) => `${k}: ${v}`),
+    ...(model.notes ? [`Notes: ${model.notes}`] : []),
+    ...(model.terms ? [`Terms: ${model.terms}`] : [])
+  ];
+  if (finalLines.length > 0 || slides.length < 2) {
+    slides.push({ heading: 'Totals & Notes', lines: finalLines.length ? finalLines : ['No additional summary items.'] });
+  }
+
+  const slideOverrides = slides.map((_, idx) =>
+    `<Override PartName="/ppt/slides/slide${idx + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.slide+xml"/>`
+  ).join('');
 
   zip.file('[Content_Types].xml',
     `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>` +
@@ -350,8 +875,7 @@ export async function generatePptxBytes({ schema, state, computed }) {
     `<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>` +
     `<Default Extension="xml" ContentType="application/xml"/>` +
     `<Override PartName="/ppt/presentation.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.presentation.main+xml"/>` +
-    `<Override PartName="/ppt/slides/slide1.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.slide+xml"/>` +
-    `<Override PartName="/ppt/slides/slide2.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.slide+xml"/>` +
+    slideOverrides +
     `</Types>`
   );
 
@@ -365,15 +889,16 @@ export async function generatePptxBytes({ schema, state, computed }) {
   zip.file('ppt/_rels/presentation.xml.rels',
     `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>` +
     `<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">` +
-    `<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slide" Target="slides/slide1.xml"/>` +
-    `<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slide" Target="slides/slide2.xml"/>` +
+    slides.map((_, idx) =>
+      `<Relationship Id="rId${idx + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slide" Target="slides/slide${idx + 1}.xml"/>`
+    ).join('') +
     `</Relationships>`
   );
 
   zip.file('ppt/presentation.xml',
     `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>` +
     `<p:presentation xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">` +
-    `<p:sldIdLst><p:sldId id="256" r:id="rId1"/><p:sldId id="257" r:id="rId2"/></p:sldIdLst>` +
+    `<p:sldIdLst>${slides.map((_, idx) => `<p:sldId id="${256 + idx}" r:id="rId${idx + 1}"/>`).join('')}</p:sldIdLst>` +
     `<p:sldSz cx="9144000" cy="6858000" type="screen4x3"/></p:presentation>`
   );
 
@@ -390,63 +915,243 @@ export async function generatePptxBytes({ schema, state, computed }) {
       `</p:spTree></p:cSld></p:sld>`;
   };
 
-  zip.file('ppt/slides/slide1.xml', makeSlide(`${model.title} (#${model.docNo})`, model.metaPairs.slice(0, 8).map((m) => `${m.label}: ${m.value}`)));
-  zip.file('ppt/slides/slide2.xml', makeSlide('Summary & Items', [
-    ...model.tableRows.slice(0, 8).map((r) => r.filter(Boolean).join(' — ')),
-    ...model.summaryRows.map(([k, v]) => `${k}: ${v}`)
-  ]));
+  slides.forEach((s, idx) => {
+    zip.file(`ppt/slides/slide${idx + 1}.xml`, makeSlide(s.heading, s.lines));
+  });
 
   return await zip.generateAsync({ type: 'uint8array' });
 }
 
 /**
- * Generates a high-resolution PNG snapshot of the document via HTML5 Canvas.
+ * Generates a UTF-8 CSV file (Excel/Google Sheets friendly) for document items & summary.
  */
-export async function generateDocumentPngBytes({ schema, state, computed }) {
-  const model = extractDocumentExportModel({ schema, state, computed });
+export async function generateDocumentCsvBytes({ schema, state, computed, layout = {} }) {
+  const model = extractDocumentExportModel({ schema, state, computed, layout });
+  const csvCell = (val) => {
+    const str = String(val ?? '');
+    return /[",\r\n]/.test(str) ? `"${str.replaceAll('"', '""')}"` : str;
+  };
+  const lines = [
+    [model.title, `#${model.docNo}`],
+    ...(model.issuer.name ? [['Issuer', model.issuer.name]] : []),
+    ...model.parties.map((p) => [p.title, p.lines.join(' | ')]),
+    ...model.metaPairs.map((m) => [m.label, m.value]),
+    [],
+    ...(model.tableRows.length ? [model.tableHeaders, ...model.tableRows] : []),
+    ...(model.summaryRows.length ? [[], ...model.summaryRows] : [])
+  ].map((row) => row.map(csvCell).join(','));
+
+  const text = `\uFEFF${lines.join('\r\n')}\r\n`;
+  return new TextEncoder().encode(text);
+}
+
+/**
+ * Generates a standalone self-contained printable HTML document.
+ */
+export async function generateDocumentHtmlBytes({ schema, state, computed, layout = {} }) {
+  const model = extractDocumentExportModel({ schema, state, computed, layout });
+  const accentHex = getAccentPalette(model.layout.template).hex;
+  const html = `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>${escHtml(model.title)} #${escHtml(model.docNo)}</title>
+  <style>
+    body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#f8fafc;color:#0f172a;margin:0;padding:24px}
+    .sheet{max-width:820px;margin:0 auto;background:#fff;padding:32px;border-radius:10px;box-shadow:0 6px 24px rgba(15,23,42,.08)}
+    .head{display:flex;justify-content:space-between;gap:16px;border-bottom:3px solid ${accentHex};padding-bottom:14px;margin-bottom:18px}
+    h1{margin:0;font-size:22px;color:#0f172a} .badge{color:${accentHex};font-weight:700;font-size:15px}
+    .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-bottom:16px}
+    .box{background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:10px 12px;font-size:13px}
+    table{width:100%;border-collapse:collapse;margin:14px 0;font-size:13px}
+    th,td{padding:8px 10px;border-bottom:1px solid #e2e8f0;text-align:left} th{background:#f1f5f9}
+    .tot{margin-top:14px;padding:12px;background:#f8fafc;border-radius:8px;border:1px solid #e2e8f0}
+    .tot div{display:flex;justify-content:space-between;padding:3px 0;font-size:13.5px}
+    .foot{margin-top:20px;font-size:12.5px;color:#475569;border-top:1px solid #e2e8f0;padding-top:12px}
+    @media print{body{background:#fff;padding:0}.sheet{box-shadow:none;padding:0}}
+  </style>
+</head>
+<body>
+  <article class="sheet">
+    <header class="head">
+      <div>
+        <h1>${escHtml(model.title)}</h1>
+        ${model.issuer.name ? `<strong>${escHtml(model.issuer.name)}</strong><br>` : ''}
+        ${model.issuer.address ? `<span>${escHtml(model.issuer.address)}</span><br>` : ''}
+        ${model.issuer.gstin ? `<span>GSTIN: ${escHtml(model.issuer.gstin)}</span>` : ''}
+      </div>
+      <div class="badge">#${escHtml(model.docNo)}</div>
+    </header>
+    <div class="grid">
+      ${model.parties.map((p) => `<div class="box"><strong>${escHtml(p.title)}</strong><br>${p.lines.map(escHtml).join('<br>')}</div>`).join('')}
+      ${model.metaPairs.length ? `<div class="box">${model.metaPairs.map((m) => `<div><strong>${escHtml(m.label)}:</strong> ${escHtml(m.value)}</div>`).join('')}</div>` : ''}
+    </div>
+    ${model.narrativeBlocks.map((b) => `<section>${b.heading ? `<h3>${escHtml(b.heading)}</h3>` : ''}${b.body ? `<p>${escHtml(b.body)}</p>` : ''}${(b.paragraphs || []).map((pr) => `<p>${escHtml(pr)}</p>`).join('')}${b.items?.length ? `<ul>${b.items.map((it) => `<li>${escHtml(it)}</li>`).join('')}</ul>` : ''}</section>`).join('')}
+    ${model.tableRows.length ? `<table><thead><tr>${model.tableHeaders.map((h) => `<th>${escHtml(h)}</th>`).join('')}</tr></thead><tbody>${model.tableRows.map((r) => `<tr>${r.map((c) => `<td>${escHtml(c)}</td>`).join('')}</tr>`).join('')}</tbody></table>` : ''}
+    ${model.summaryRows.length ? `<div class="tot">${model.summaryRows.map(([k, v]) => `<div><span>${escHtml(k)}</span><strong>${escHtml(v)}</strong></div>`).join('')}</div>` : ''}
+    <footer class="foot">
+      ${model.notes ? `<p><strong>Notes:</strong> ${escHtml(model.notes)}</p>` : ''}
+      ${model.terms ? `<p><strong>Terms:</strong> ${escHtml(model.terms)}</p>` : ''}
+      ${model.signatoryName ? `<p><strong>Signatory:</strong> ${escHtml(model.signatoryName)}</p>` : ''}
+    </footer>
+  </article>
+</body>
+</html>`;
+  return new TextEncoder().encode(html);
+}
+
+/**
+ * Generates a full-height high-resolution PNG snapshot via Canvas (zero truncation + toDataURL fallback).
+ */
+export async function generateDocumentPngBytes({ schema, state, computed, layout = {} }) {
+  const model = extractDocumentExportModel({ schema, state, computed, layout });
+  const isReceipt = model.layout.pageSize === 'receipt';
+  const isLandscape = !isReceipt && model.layout.orientation === 'landscape';
+  const width = isReceipt ? 620 : (isLandscape ? 1360 : 1080);
+  const pad = isReceipt ? 28 : 52;
+  const maxChars = isReceipt ? 48 : (isLandscape ? 118 : 88);
+  const accentHex = getAccentPalette(model.layout.template).hex;
+
+  // Pre-build draw queue so canvas height fits 100% of content cleanly
+  const ops = [];
+  let y = 74;
+  ops.push({ type: 'text', text: model.title.toUpperCase(), x: pad, y, size: isReceipt ? 24 : 32, bold: true, color: '#0F172A' });
+  ops.push({ type: 'text', text: `#${model.docNo}`, x: pad, y: y + 32, size: 18, bold: true, color: accentHex });
+  y += 58;
+
+  if (model.issuer.name) {
+    ops.push({ type: 'text', text: model.issuer.name, x: pad, y, size: 20, bold: true, color: '#0F172A' });
+    y += 26;
+  }
+  for (const ln of wrapText([model.issuer.address, [model.issuer.phone, model.issuer.email].filter(Boolean).join(' · '), model.issuer.gstin ? `GSTIN: ${model.issuer.gstin}` : ''].filter(Boolean).join('\n'), maxChars)) {
+    ops.push({ type: 'text', text: ln, x: pad, y, size: 16, bold: false, color: '#475569' });
+    y += 22;
+  }
+
+  y += 8;
+  ops.push({ type: 'line', y, color: accentHex });
+  y += 24;
+
+  for (const party of model.parties) {
+    ops.push({ type: 'text', text: party.title.toUpperCase(), x: pad, y, size: 14, bold: true, color: accentHex });
+    y += 20;
+    for (const pLine of party.lines) {
+      for (const ln of wrapText(pLine, maxChars)) {
+        ops.push({ type: 'text', text: ln, x: pad, y, size: 16, bold: false, color: '#1E293B' });
+        y += 22;
+      }
+    }
+    y += 8;
+  }
+
+  for (const m of model.metaPairs) {
+    for (const ln of wrapText(`${m.label}: ${m.value}`, maxChars)) {
+      ops.push({ type: 'text', text: ln, x: pad, y, size: 16, bold: false, color: '#334155' });
+      y += 22;
+    }
+  }
+
+  for (const blk of model.narrativeBlocks) {
+    y += 8;
+    if (blk.heading) {
+      ops.push({ type: 'text', text: blk.heading.toUpperCase(), x: pad, y, size: 16, bold: true, color: accentHex });
+      y += 24;
+    }
+    if (blk.body) {
+      for (const ln of wrapText(blk.body, maxChars)) {
+        ops.push({ type: 'text', text: ln, x: pad, y, size: 16, bold: false, color: '#1E293B' });
+        y += 22;
+      }
+    }
+    for (const para of blk.paragraphs || []) {
+      for (const ln of wrapText(para, maxChars)) {
+        ops.push({ type: 'text', text: ln, x: pad, y, size: 16, bold: false, color: '#1E293B' });
+        y += 22;
+      }
+      y += 6;
+    }
+    for (const it of blk.items || []) {
+      for (const ln of wrapText(`• ${it}`, maxChars)) {
+        ops.push({ type: 'text', text: ln, x: pad + 10, y, size: 16, bold: false, color: '#1E293B' });
+        y += 22;
+      }
+    }
+  }
+
+  if (model.tableRows.length) {
+    y += 14;
+    ops.push({ type: 'text', text: model.tableHeaders.join('  |  '), x: pad, y, size: 15, bold: true, color: '#0F172A' });
+    y += 26;
+    for (const r of model.tableRows) {
+      for (const ln of wrapText(r.filter(Boolean).join('  —  '), maxChars)) {
+        ops.push({ type: 'text', text: ln, x: pad, y, size: 15, bold: false, color: '#1E293B' });
+        y += 22;
+      }
+    }
+  }
+
+  if (model.summaryRows.length) {
+    y += 12;
+    ops.push({ type: 'line', y, color: accentHex });
+    y += 26;
+    for (const [k, v] of model.summaryRows) {
+      const isGrand = /total|net payable/i.test(k);
+      for (const ln of wrapText(`${k}: ${v}`, maxChars)) {
+        ops.push({ type: 'text', text: ln, x: pad, y, size: isGrand ? 22 : 17, bold: true, color: isGrand ? accentHex : '#0F172A' });
+        y += isGrand ? 30 : 24;
+      }
+    }
+  }
+
+  if (model.notes) {
+    y += 10;
+    for (const ln of wrapText(`Notes: ${model.notes}`, maxChars)) {
+      ops.push({ type: 'text', text: ln, x: pad, y, size: 14, bold: false, color: '#475569' });
+      y += 20;
+    }
+  }
+  if (model.terms) {
+    for (const ln of wrapText(`Terms: ${model.terms}`, maxChars)) {
+      ops.push({ type: 'text', text: ln, x: pad, y, size: 14, bold: false, color: '#475569' });
+      y += 20;
+    }
+  }
+  if (model.signatoryName) {
+    y += 24;
+    ops.push({ type: 'text', text: `Authorized Signatory: ${model.signatoryName}`, x: pad, y, size: 16, bold: true, color: '#0F172A' });
+    y += 24;
+  }
+
   const canvas = document.createElement('canvas');
-  canvas.width = 1000;
-  canvas.height = 1320;
+  canvas.width = width;
+  canvas.height = Math.max(720, y + 48);
   const ctx = canvas.getContext('2d');
   ctx.fillStyle = '#FFFFFF';
   ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-  ctx.fillStyle = '#8B72F8';
-  ctx.fillRect(0, 0, canvas.width, 16);
+  ctx.fillStyle = accentHex;
+  ctx.fillRect(0, 0, canvas.width, 14);
 
-  ctx.fillStyle = '#111318';
-  ctx.font = 'bold 34px Inter, sans-serif';
-  ctx.fillText(model.title, 48, 80);
-
-  ctx.fillStyle = '#6D51F2';
-  ctx.font = 'bold 20px monospace';
-  ctx.fillText(`#${model.docNo}`, 48, 114);
-
-  let y = 164;
-  ctx.font = '18px Inter, sans-serif';
-  ctx.fillStyle = '#242731';
-  for (const m of model.metaPairs.slice(0, 10)) {
-    ctx.fillText(`${m.label}: ${m.value}`.slice(0, 86), 48, y);
-    y += 30;
-  }
-  y += 20;
-  ctx.font = 'bold 18px Inter, sans-serif';
-  if (model.tableRows.length) {
-    ctx.fillText(model.tableHeaders.join('  |  '), 48, y);
-    y += 32;
-    ctx.font = '17px Inter, sans-serif';
-    for (const r of model.tableRows.slice(0, 12)) {
-      ctx.fillText(r.filter(Boolean).join('  —  ').slice(0, 92), 48, y);
-      y += 28;
+  for (const op of ops) {
+    if (op.type === 'line') {
+      ctx.fillStyle = op.color;
+      ctx.fillRect(pad, op.y, width - pad * 2, 2);
+    } else {
+      ctx.fillStyle = op.color;
+      ctx.font = `${op.bold ? 'bold ' : ''}${op.size}px Inter, system-ui, sans-serif`;
+      ctx.fillText(op.text, op.x, op.y);
     }
-  }
-  y += 24;
-  ctx.font = 'bold 22px Inter, sans-serif';
-  for (const [k, v] of model.summaryRows) {
-    ctx.fillText(`${k}: ${v}`.slice(0, 74), 48, y);
-    y += 34;
   }
 
   const blob = await new Promise((res) => canvas.toBlob(res, 'image/png'));
-  return new Uint8Array(await blob.arrayBuffer());
+  if (blob) {
+    return new Uint8Array(await blob.arrayBuffer());
+  }
+  // Fallback via toDataURL if canvas.toBlob returned null
+  const dataUrl = canvas.toDataURL('image/png');
+  const b64 = dataUrl.split(',')[1] || '';
+  const bin = atob(b64);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return bytes;
 }
