@@ -28,6 +28,16 @@ export function renderDocumentPreview(host, { schema, state, computed, layout })
     class: getPaperClassNames(layout)
   });
 
+  if (layout && layout.stamp && layout.stamp !== 'none') {
+    paper.appendChild(
+      el('div', {
+        class: `doc-stamp-watermark doc-stamp-tone-${layout.stamp}`,
+        'aria-hidden': 'true',
+        textContent: String(layout.stamp).toUpperCase()
+      })
+    );
+  }
+
   // 1. Header Banner (Business Name, Logo, Address, Contact, GSTIN & Document Badge)
   const logoImg = state.businessLogo
     ? el('img', { src: state.businessLogo, alt: `${state.businessName || 'Business'} logo`, class: 'doc-preview-logo' })
@@ -52,6 +62,9 @@ export function renderDocumentPreview(host, { schema, state, computed, layout })
     ]),
     el('div', { class: 'doc-title-block' }, [
       el('div', { class: 'doc-type-badge', textContent: docTitle.toUpperCase() }),
+      (layout && layout.stamp && layout.stamp !== 'none')
+        ? el('div', { class: `doc-stamp-badge doc-stamp-tone-${layout.stamp}`, textContent: String(layout.stamp).toUpperCase() })
+        : null,
       state.documentNumber ? el('div', { class: 'doc-num-text doc-mono', textContent: `# ${state.documentNumber}` }) : null,
       state.reverseCharge ? el('div', { class: 'doc-rcm-tag', textContent: 'Reverse Charge Applicable' }) : null
     ])
@@ -309,15 +322,24 @@ export function renderDocumentPreview(host, { schema, state, computed, layout })
     );
   }
 
-  // 4. Terms, Notes & Signatory Footer
-  if (state.notes || state.terms || state.signatoryName) {
+  // 4. Terms, Notes, QR Code & Signatory Footer
+  if (state.notes || state.terms || state.signatoryName || state.signatureImage || state.qrDataUrl) {
     paper.appendChild(
       el('footer', { class: 'doc-paper-footer' }, [
         el('div', { class: 'doc-notes-col' }, [
           state.notes ? el('div', {}, [el('div', { class: 'doc-block-label', textContent: 'Notes' }), el('p', { class: 'doc-meta-line', textContent: state.notes })]) : null,
           state.terms ? el('div', { class: 'mt-2' }, [el('div', { class: 'doc-block-label', textContent: 'Terms & Conditions' }), el('p', { class: 'doc-meta-line', textContent: state.terms })]) : null
         ]),
+        state.qrDataUrl
+          ? el('div', { class: 'doc-qr-box' }, [
+              el('img', { src: state.qrDataUrl, alt: state.qrCaption || 'Verification QR code', class: 'doc-qr-img' }),
+              el('span', { class: 'doc-qr-label', textContent: state.qrCaption || 'Scan to Pay / Verify' })
+            ])
+          : null,
         el('div', { class: 'doc-sign-col' }, [
+          state.signatureImage
+            ? el('img', { src: state.signatureImage, alt: 'Authorized signature', class: 'doc-sign-img' })
+            : null,
           el('div', { class: 'doc-sign-line' }),
           el('div', { class: 'doc-party-name', textContent: state.signatoryName || 'Authorized Signatory' }),
           el('div', { class: 'doc-meta-line', textContent: state.businessName || state.employerName || '' })

@@ -25,7 +25,8 @@ import {
   generateXlsxBytes,
   generatePptxBytes,
   generateDocumentCsvBytes,
-  generateDocumentHtmlBytes
+  generateDocumentHtmlBytes,
+  generateDocumentBundleZipBytes
 } from '../../../shared/document-engine/office-export.js';
 import {
   verifyGeneratedDocument,
@@ -196,10 +197,43 @@ test('Module 7: Verified PDF (portrait/landscape/receipt & page slicing), DOCX, 
   assert.equal(csvCheck.ok, true);
   assert.match(new TextDecoder().decode(csv), /Apex Digital Studio/);
 
-  const html = await generateDocumentHtmlBytes({ schema: INVOICE_SCHEMA, state: invState, computed: invComputed, layout: { template: 'crimson' } });
+  const html = await generateDocumentHtmlBytes({ schema: INVOICE_SCHEMA, state: invState, computed: invComputed, layout: { template: 'crimson', fontStyle: 'serif', stamp: 'paid' } });
   const htmlCheck = await verifyGeneratedDocument(html, 'html');
   assert.equal(htmlCheck.ok, true);
-  assert.match(new TextDecoder().decode(html), /INV-2026-99/);
+  const htmlStr = new TextDecoder().decode(html);
+  assert.match(htmlStr, /INV-2026-99/);
+  assert.match(htmlStr, /PAID/);
+  assert.match(htmlStr, /Georgia/);
+
+  // 3. Stamps, Typography Presets, Signature & QR Image Embedding + Multi-Format ZIP Bundle
+  const tinyPngDataUrl = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=';
+  const enhancedState = {
+    ...invState,
+    signatureImage: tinyPngDataUrl,
+    qrDataUrl: tinyPngDataUrl,
+    qrCaption: 'Scan to Pay'
+  };
+  const enhancedLayout = { template: 'emerald', pageSize: 'a4', orientation: 'portrait', fontStyle: 'serif', stamp: 'approved' };
+  const enhancedPdf = await generateDocumentPdfBytes({ schema: INVOICE_SCHEMA, state: enhancedState, computed: invComputed, layout: enhancedLayout });
+  const enhancedPdfCheck = await verifyGeneratedDocument(enhancedPdf, 'pdf');
+  assert.equal(enhancedPdfCheck.ok, true);
+
+  const zipBytes = await generateDocumentBundleZipBytes({
+    schema: INVOICE_SCHEMA,
+    state: enhancedState,
+    computed: invComputed,
+    layout: enhancedLayout,
+    baseName: 'INV-2026-99'
+  });
+  const zipCheck = await verifyGeneratedDocument(zipBytes, 'zip');
+  assert.equal(zipCheck.ok, true);
+  const bundleZip = await JSZip.loadAsync(zipBytes);
+  assert.ok(bundleZip.file('INV-2026-99.pdf'));
+  assert.ok(bundleZip.file('INV-2026-99.docx'));
+  assert.ok(bundleZip.file('INV-2026-99.xlsx'));
+  assert.ok(bundleZip.file('INV-2026-99.csv'));
+  assert.ok(bundleZip.file('INV-2026-99.html'));
+  assert.ok(bundleZip.file('README.txt'));
 });
 
 test('Module 9: Worker /api/assistant & owner settings sanitizer protect secrets and reject unsafe inputs', async () => {

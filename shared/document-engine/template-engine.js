@@ -21,9 +21,34 @@ export const PAGE_ORIENTATIONS = Object.freeze([
   { id: 'landscape', name: 'Landscape' }
 ]);
 
-export function getPaperClassNames({ template = 'modern', pageSize = 'a4', orientation = 'portrait' } = {}) {
+export const DOCUMENT_FONTS = Object.freeze([
+  { id: 'sans', name: 'Font: Modern Sans' },
+  { id: 'serif', name: 'Font: Executive Serif' },
+  { id: 'mono', name: 'Font: Technical Mono' }
+]);
+
+export const DOCUMENT_STAMPS = Object.freeze([
+  { id: 'none', name: 'No Stamp' },
+  { id: 'draft', name: 'Stamp: DRAFT' },
+  { id: 'paid', name: 'Stamp: PAID' },
+  { id: 'approved', name: 'Stamp: APPROVED' },
+  { id: 'confidential', name: 'Stamp: CONFIDENTIAL' },
+  { id: 'urgent', name: 'Stamp: URGENT' }
+]);
+
+export function getPaperClassNames({
+  template = 'modern',
+  pageSize = 'a4',
+  orientation = 'portrait',
+  fontStyle = 'sans',
+  stamp = 'none'
+} = {}) {
   const tpl = DOCUMENT_TEMPLATES.some((t) => t.id === template) ? template : 'modern';
   const size = PAGE_SIZES.some((s) => s.id === pageSize) ? pageSize : 'a4';
   const orient = PAGE_ORIENTATIONS.some((o) => o.id === orientation) ? orientation : 'portrait';
-  return `doc-paper doc-tpl-${tpl} doc-size-${size} doc-orient-${orient}`;
+  const font = DOCUMENT_FONTS.some((f) => f.id === fontStyle) ? fontStyle : 'sans';
+  const st = DOCUMENT_STAMPS.some((s) => s.id === stamp) ? stamp : 'none';
+  const fontCls = font !== 'sans' ? ` doc-font-${font}` : '';
+  const stampCls = st !== 'none' ? ` doc-stamp-${st}` : '';
+  return `doc-paper doc-tpl-${tpl} doc-size-${size} doc-orient-${orient}${fontCls}${stampCls}`;
 }

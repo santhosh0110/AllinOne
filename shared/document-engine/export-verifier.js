@@ -83,6 +83,22 @@ export async function verifyGeneratedDocument(bytesInput, expectedFormat = 'pdf'
     return { ok: true, format: fmt, sizeBytes: bytes.length };
   }
 
+  if (fmt === 'zip') {
+    if (!startsWith(bytes, [0x50, 0x4b, 0x03, 0x04])) {
+      return { ok: false, error: 'ZIP verification failed: missing PK ZIP signature.' };
+    }
+    try {
+      const zip = await JSZip.loadAsync(bytes);
+      const count = Object.keys(zip.files).length;
+      if (count < 1) {
+        return { ok: false, error: 'ZIP verification failed: archive contains zero files.' };
+      }
+      return { ok: true, format: 'zip', entriesCount: count, sizeBytes: bytes.length };
+    } catch (err) {
+      return { ok: false, error: `ZIP verification failed: ${err.message || 'corrupt archive'}` };
+    }
+  }
+
   return { ok: true, format: fmt, sizeBytes: bytes.length };
 }
 

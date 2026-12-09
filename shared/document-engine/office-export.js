@@ -1,7 +1,67 @@
-import { PDFDocument, StandardFonts, rgb } from '../../assets/vendor/pdf-lib.esm.js';
+import { PDFDocument, StandardFonts, rgb, degrees } from '../../assets/vendor/pdf-lib.esm.js';
 import JSZip from '../../assets/vendor/jszip.esm.js';
 import { formatMoney } from './preview-engine.js';
 import { parsePageRange } from './export-verifier.js';
+
+function decodeImageDataUrl(dataUrl) {
+  const s = String(dataUrl || '');
+  if (!s.startsWith('data:image/')) return null;
+  const b64 = s.split(',')[1];
+  if (!b64 || typeof atob !== 'function') return null;
+  const bin = atob(b64);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  if (s.startsWith('data:image/png')) return { kind: 'png', bytes };
+  if (s.startsWith('data:image/jpeg') || s.startsWith('data:image/jpg')) return { kind: 'jpg', bytes };
+  return null;
+}
+
+async function embedImageFromDataUrl(pdfDoc, dataUrl) {
+  const decoded = decodeImageDataUrl(dataUrl);
+  if (!decoded) return null;
+  try {
+    return decoded.kind === 'png'
+      ? await pdfDoc.embedPng(decoded.bytes)
+      : await pdfDoc.embedJpg(decoded.bytes);
+  } catch {
+    return null;
+  }
+}
+
+function getFontConfig(fontStyle) {
+  if (fontStyle === 'serif') {
+    return {
+      regular: StandardFonts.TimesRoman,
+      bold: StandardFonts.TimesRomanBold,
+      css: 'Georgia, "Times New Roman", Times, serif'
+    };
+  }
+  if (fontStyle === 'mono') {
+    return {
+      regular: StandardFonts.Courier,
+      bold: StandardFonts.CourierBold,
+      css: '"Courier New", Consolas, monospace'
+    };
+  }
+  return {
+    regular: StandardFonts.Helvetica,
+    bold: StandardFonts.HelveticaBold,
+    css: 'Inter, system-ui, -apple-system, Segoe UI, Roboto, sans-serif'
+  };
+}
+
+function getStampMeta(stamp) {
+  const s = String(stamp || 'none').toLowerCase();
+  if (s === 'none' || !s) return null;
+  const labels = {
+    draft: { label: 'DRAFT', pdfRgb: [0.45, 0.48, 0.56], hex: '#64748B' },
+    paid: { label: 'PAID', pdfRgb: [0.06, 0.58, 0.42], hex: '#059669' },
+    approved: { label: 'APPROVED', pdfRgb: [0.22, 0.44, 0.86], hex: '#2563EB' },
+    confidential: { label: 'CONFIDENTIAL', pdfRgb: [0.80, 0.18, 0.24], hex: '#DC2626' },
+    urgent: { label: 'URGENT', pdfRgb: [0.82, 0.44, 0.08], hex: '#D97706' }
+  };
+  return labels[s] || null;
+}
 
 function escXml(val) {
   return String(val ?? '')
@@ -321,10 +381,15 @@ export function extractDocumentExportModel({ schema = {}, state = {}, computed =
     notes: String(state.notes || '').trim(),
     terms: String(state.terms || '').trim(),
     signatoryName: String(state.signatoryName || '').trim(),
+    signatureImage: typeof state.signatureImage === 'string' && state.signatureImage.startsWith('data:image/') ? state.signatureImage : '',
+    qrDataUrl: typeof state.qrDataUrl === 'string' && state.qrDataUrl.startsWith('data:image/') ? state.qrDataUrl : '',
+    qrCaption: String(state.qrCaption || '').trim(),
     layout: {
       template: layout.template || schema.defaultTemplate || 'modern',
       pageSize: layout.pageSize || schema.defaultPageSize || 'a4',
-      orientation: layout.orientation || 'portrait'
+      orientation: layout.orientation || 'portrait',
+      fontStyle: layout.fontStyle || 'sans',
+      stamp: layout.stamp || 'none'
     }
   };
 }
@@ -353,8 +418,10 @@ function estimateColumnWidths(headers, rows, totalWidth) {
 export async function generateDocumentPdfBytes({ schema, state, computed, layout = {}, pageRange = 'all' }) {
   const model = extractDocumentExportModel({ schema, state, computed, layout });
   const fullPdf = await PDFDocument.create();
-  const font = await fullPdf.embedFont(StandardFonts.Helvetica);
-  const bold = await fullPdf.embedFont(StandardFonts.HelveticaBold);
+  const fontCfg = getFontConfig(model.layout.fontStyle);
+  const stampMeta = getStampMeta(model.layout.stamp);
+  const font = await fullPdf.embedFont(fontCfg.regular);
+  const bold = await fullPdf.embedFont(fontCfg.bold);
 
   const isReceipt = model.layout.pageSize === 'receipt';
   const isLandscape = !isReceipt && model.layout.orientation === 'landscape';
@@ -366,31 +433,34 @@ export async function generateDocumentPdfBytes({ schema, state, computed, layout
   const [ar, ag, ab] = getAccentPalette(model.layout.template).rgb;
   const accentColor = rgb(ar, ag, ab);
 
-  let embeddedLogo = null;
-  if (model.issuer.logoDataUrl) {
-    try {
-      const b64 = model.issuer.logoDataUrl.split(',')[1];
-      if (b64 && typeof atob === 'function') {
-        const bin = atob(b64);
-        const bytes = new Uint8Array(bin.length);
-        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-        if (model.issuer.logoDataUrl.startsWith('data:image/png')) {
-          embeddedLogo = await fullPdf.embedPng(bytes);
-        } else if (model.issuer.logoDataUrl.startsWith('data:image/jpeg') || model.issuer.logoDataUrl.startsWith('data:image/jpg')) {
-          embeddedLogo = await fullPdf.embedJpg(bytes);
-        }
-      }
-    } catch {
-      embeddedLogo = null;
-    }
-  }
+  const embeddedLogo = await embedImageFromDataUrl(fullPdf, model.issuer.logoDataUrl);
+  const embeddedSignature = await embedImageFromDataUrl(fullPdf, model.signatureImage);
+  const embeddedQr = await embedImageFromDataUrl(fullPdf, model.qrDataUrl);
 
   let page = fullPdf.addPage([W, H]);
   let y = H - margin;
 
+  const drawWatermarkIfNeeded = (targetPage) => {
+    if (!stampMeta) return;
+    const [sr, sg, sb] = stampMeta.pdfRgb;
+    const tint = rgb(0.75 + sr * 0.2, 0.75 + sg * 0.2, 0.75 + sb * 0.2);
+    const labelSize = isReceipt ? 22 : 46;
+    const tw = bold.widthOfTextAtSize(stampMeta.label, labelSize);
+    targetPage.drawText(stampMeta.label, {
+      x: Math.max(margin, (W - tw * 0.85) / 2),
+      y: H * 0.44,
+      size: labelSize,
+      font: bold,
+      color: tint,
+      rotate: degrees(-18)
+    });
+  };
+  drawWatermarkIfNeeded(page);
+
   const ensureSpace = (needed = 24) => {
     if (y - needed < margin + 26) {
       page = fullPdf.addPage([W, H]);
+      drawWatermarkIfNeeded(page);
       y = H - margin;
     }
   };
@@ -611,13 +681,49 @@ export async function generateDocumentPdfBytes({ schema, state, computed, layout
     }
   }
 
-  if (model.signatoryName) {
-    y -= 16;
-    ensureSpace(34);
-    const sigX = isReceipt ? margin : Math.max(margin, W - margin - 170);
-    page.drawLine({ start: { x: sigX, y }, end: { x: Math.min(W - margin, sigX + 165), y }, thickness: 0.8, color: rgb(0.3, 0.34, 0.42) });
-    y -= 12;
-    page.drawText(toWinAnsiSafe(model.signatoryName), { x: sigX, y, size: 9.5, font: bold, color: rgb(0.12, 0.14, 0.2) });
+  if (stampMeta) {
+    const [sr, sg, sb] = stampMeta.pdfRgb;
+    ensureSpace(22);
+    const badgeW = Math.min(110, bold.widthOfTextAtSize(stampMeta.label, 8.5) + 14);
+    page.drawRectangle({ x: margin, y: y - 4, width: badgeW, height: 16, borderWidth: 1, borderColor: rgb(sr, sg, sb) });
+    page.drawText(stampMeta.label, { x: margin + 7, y, size: 8.5, font: bold, color: rgb(sr, sg, sb) });
+    y -= 20;
+  }
+
+  if (embeddedQr || embeddedSignature || model.signatoryName) {
+    const blockNeed = Math.max(embeddedQr ? 74 : 0, (embeddedSignature ? 42 : 0) + (model.signatoryName ? 22 : 0), 42);
+    ensureSpace(blockNeed + 16);
+    const blockTop = y - 6;
+    if (embeddedQr) {
+      const qrDims = embeddedQr.scaleToFit(56, 56);
+      page.drawImage(embeddedQr, { x: margin, y: blockTop - qrDims.height, width: qrDims.width, height: qrDims.height });
+      if (model.qrCaption) {
+        page.drawText(toWinAnsiSafe(model.qrCaption.slice(0, 42)), {
+          x: margin,
+          y: blockTop - qrDims.height - 10,
+          size: 7.5,
+          font,
+          color: rgb(0.32, 0.36, 0.44)
+        });
+      }
+    }
+    if (embeddedSignature || model.signatoryName) {
+      const sigX = isReceipt ? (embeddedQr ? margin + 70 : margin) : Math.max(margin, W - margin - 170);
+      let sigY = blockTop;
+      if (embeddedSignature) {
+        const sigDims = embeddedSignature.scaleToFit(120, 36);
+        page.drawImage(embeddedSignature, { x: sigX, y: sigY - sigDims.height, width: sigDims.width, height: sigDims.height });
+        sigY -= sigDims.height + 6;
+      } else {
+        sigY -= 16;
+      }
+      page.drawLine({ start: { x: sigX, y: sigY }, end: { x: Math.min(W - margin, sigX + 165), y: sigY }, thickness: 0.8, color: rgb(0.3, 0.34, 0.42) });
+      sigY -= 12;
+      if (model.signatoryName) {
+        page.drawText(toWinAnsiSafe(model.signatoryName), { x: sigX, y: sigY, size: 9.5, font: bold, color: rgb(0.12, 0.14, 0.2) });
+      }
+    }
+    y = blockTop - blockNeed;
   }
 
   // Footer with Page Numbering
@@ -951,28 +1057,35 @@ export async function generateDocumentCsvBytes({ schema, state, computed, layout
 export async function generateDocumentHtmlBytes({ schema, state, computed, layout = {} }) {
   const model = extractDocumentExportModel({ schema, state, computed, layout });
   const accentHex = getAccentPalette(model.layout.template).hex;
+  const fontCss = getFontConfig(model.layout.fontStyle).css;
+  const stampMeta = getStampMeta(model.layout.stamp);
   const html = `<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
   <title>${escHtml(model.title)} #${escHtml(model.docNo)}</title>
   <style>
-    body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#f8fafc;color:#0f172a;margin:0;padding:24px}
-    .sheet{max-width:820px;margin:0 auto;background:#fff;padding:32px;border-radius:10px;box-shadow:0 6px 24px rgba(15,23,42,.08)}
+    body{font-family:${fontCss};background:#f8fafc;color:#0f172a;margin:0;padding:24px}
+    .sheet{position:relative;max-width:820px;margin:0 auto;background:#fff;padding:32px;border-radius:10px;box-shadow:0 6px 24px rgba(15,23,42,.08);overflow:hidden}
+    .stamp-wm{position:absolute;top:42%;left:50%;transform:translate(-50%,-50%) rotate(-18deg);font-size:64px;font-weight:800;letter-spacing:.12em;color:${stampMeta ? stampMeta.hex : '#64748b'};opacity:.11;pointer-events:none;border:4px solid ${stampMeta ? stampMeta.hex : '#64748b'};padding:8px 24px;border-radius:10px}
+    .stamp-badge{display:inline-block;margin-top:6px;padding:3px 10px;border:1.5px solid ${stampMeta ? stampMeta.hex : '#64748b'};color:${stampMeta ? stampMeta.hex : '#64748b'};border-radius:6px;font-size:11px;font-weight:800;letter-spacing:.08em}
     .head{display:flex;justify-content:space-between;gap:16px;border-bottom:3px solid ${accentHex};padding-bottom:14px;margin-bottom:18px}
-    h1{margin:0;font-size:22px;color:#0f172a} .badge{color:${accentHex};font-weight:700;font-size:15px}
+    h1{margin:0;font-size:22px;color:#0f172a} .badge{color:${accentHex};font-weight:700;font-size:15px;text-align:right}
     .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-bottom:16px}
     .box{background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:10px 12px;font-size:13px}
     table{width:100%;border-collapse:collapse;margin:14px 0;font-size:13px}
     th,td{padding:8px 10px;border-bottom:1px solid #e2e8f0;text-align:left} th{background:#f1f5f9}
     .tot{margin-top:14px;padding:12px;background:#f8fafc;border-radius:8px;border:1px solid #e2e8f0}
     .tot div{display:flex;justify-content:space-between;padding:3px 0;font-size:13.5px}
-    .foot{margin-top:20px;font-size:12.5px;color:#475569;border-top:1px solid #e2e8f0;padding-top:12px}
+    .foot{margin-top:20px;font-size:12.5px;color:#475569;border-top:1px solid #e2e8f0;padding-top:12px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:16px;align-items:flex-end}
+    .qr-img{width:84px;height:84px;border:1px solid #cbd5e1;border-radius:6px;display:block}
+    .sig-img{max-width:160px;max-height:56px;display:block;margin-bottom:6px;border-bottom:1px solid #475569}
     @media print{body{background:#fff;padding:0}.sheet{box-shadow:none;padding:0}}
   </style>
 </head>
 <body>
   <article class="sheet">
+    ${stampMeta ? `<div class="stamp-wm">${escHtml(stampMeta.label)}</div>` : ''}
     <header class="head">
       <div>
         <h1>${escHtml(model.title)}</h1>
@@ -980,7 +1093,10 @@ export async function generateDocumentHtmlBytes({ schema, state, computed, layou
         ${model.issuer.address ? `<span>${escHtml(model.issuer.address)}</span><br>` : ''}
         ${model.issuer.gstin ? `<span>GSTIN: ${escHtml(model.issuer.gstin)}</span>` : ''}
       </div>
-      <div class="badge">#${escHtml(model.docNo)}</div>
+      <div class="badge">
+        <div>#${escHtml(model.docNo)}</div>
+        ${stampMeta ? `<span class="stamp-badge">${escHtml(stampMeta.label)}</span>` : ''}
+      </div>
     </header>
     <div class="grid">
       ${model.parties.map((p) => `<div class="box"><strong>${escHtml(p.title)}</strong><br>${p.lines.map(escHtml).join('<br>')}</div>`).join('')}
@@ -990,14 +1106,28 @@ export async function generateDocumentHtmlBytes({ schema, state, computed, layou
     ${model.tableRows.length ? `<table><thead><tr>${model.tableHeaders.map((h) => `<th>${escHtml(h)}</th>`).join('')}</tr></thead><tbody>${model.tableRows.map((r) => `<tr>${r.map((c) => `<td>${escHtml(c)}</td>`).join('')}</tr>`).join('')}</tbody></table>` : ''}
     ${model.summaryRows.length ? `<div class="tot">${model.summaryRows.map(([k, v]) => `<div><span>${escHtml(k)}</span><strong>${escHtml(v)}</strong></div>`).join('')}</div>` : ''}
     <footer class="foot">
-      ${model.notes ? `<p><strong>Notes:</strong> ${escHtml(model.notes)}</p>` : ''}
-      ${model.terms ? `<p><strong>Terms:</strong> ${escHtml(model.terms)}</p>` : ''}
-      ${model.signatoryName ? `<p><strong>Signatory:</strong> ${escHtml(model.signatoryName)}</p>` : ''}
+      <div>
+        ${model.notes ? `<p><strong>Notes:</strong> ${escHtml(model.notes)}</p>` : ''}
+        ${model.terms ? `<p><strong>Terms:</strong> ${escHtml(model.terms)}</p>` : ''}
+        ${model.qrDataUrl ? `<div><img class="qr-img" src="${escHtml(model.qrDataUrl)}" alt="Document QR">${model.qrCaption ? `<small>${escHtml(model.qrCaption)}</small>` : ''}</div>` : ''}
+      </div>
+      ${(model.signatureImage || model.signatoryName) ? `<div>${model.signatureImage ? `<img class="sig-img" src="${escHtml(model.signatureImage)}" alt="Signature">` : ''}${model.signatoryName ? `<div><strong>Signatory:</strong> ${escHtml(model.signatoryName)}</div>` : ''}</div>` : ''}
     </footer>
   </article>
 </body>
 </html>`;
   return new TextEncoder().encode(html);
+}
+
+async function loadCanvasImage(dataUrl) {
+  if (!dataUrl || typeof Image === 'undefined') return null;
+  return new Promise((resolve) => {
+    const img = new Image();
+    const timer = setTimeout(() => resolve(null), 1500);
+    img.onload = () => { clearTimeout(timer); resolve(img); };
+    img.onerror = () => { clearTimeout(timer); resolve(null); };
+    img.src = dataUrl;
+  });
 }
 
 /**
@@ -1122,9 +1252,15 @@ export async function generateDocumentPngBytes({ schema, state, computed, layout
     y += 24;
   }
 
+  const sigImg = await loadCanvasImage(model.signatureImage);
+  const qrImg = await loadCanvasImage(model.qrDataUrl);
+  const stampMeta = getStampMeta(model.layout.stamp);
+  const fontCss = getFontConfig(model.layout.fontStyle).css;
+
+  const extraFooterH = (sigImg ? 78 : 0) + (qrImg ? 116 : 0);
   const canvas = document.createElement('canvas');
   canvas.width = width;
-  canvas.height = Math.max(720, y + 48);
+  canvas.height = Math.max(720, y + extraFooterH + 56);
   const ctx = canvas.getContext('2d');
   ctx.fillStyle = '#FFFFFF';
   ctx.fillRect(0, 0, canvas.width, canvas.height);
@@ -1132,15 +1268,42 @@ export async function generateDocumentPngBytes({ schema, state, computed, layout
   ctx.fillStyle = accentHex;
   ctx.fillRect(0, 0, canvas.width, 14);
 
+  if (stampMeta) {
+    ctx.save();
+    ctx.translate(canvas.width / 2, canvas.height * 0.45);
+    ctx.rotate(-0.3);
+    ctx.globalAlpha = 0.14;
+    ctx.fillStyle = stampMeta.hex;
+    ctx.font = `bold ${isReceipt ? 48 : 88}px ${fontCss}`;
+    ctx.textAlign = 'center';
+    ctx.fillText(stampMeta.label, 0, 0);
+    ctx.restore();
+    ctx.textAlign = 'left';
+  }
+
   for (const op of ops) {
     if (op.type === 'line') {
       ctx.fillStyle = op.color;
       ctx.fillRect(pad, op.y, width - pad * 2, 2);
     } else {
       ctx.fillStyle = op.color;
-      ctx.font = `${op.bold ? 'bold ' : ''}${op.size}px Inter, system-ui, sans-serif`;
+      ctx.font = `${op.bold ? 'bold ' : ''}${op.size}px ${fontCss}`;
       ctx.fillText(op.text, op.x, op.y);
     }
+  }
+
+  let footerY = y + 8;
+  if (qrImg) {
+    ctx.drawImage(qrImg, pad, footerY, 88, 88);
+    if (model.qrCaption) {
+      ctx.fillStyle = '#475569';
+      ctx.font = `12px ${fontCss}`;
+      ctx.fillText(model.qrCaption.slice(0, 36), pad, footerY + 104);
+    }
+  }
+  if (sigImg) {
+    const sx = isReceipt && qrImg ? pad + 108 : Math.max(pad, width - pad - 180);
+    ctx.drawImage(sigImg, sx, footerY, 150, 56);
   }
 
   const blob = await new Promise((res) => canvas.toBlob(res, 'image/png'));
@@ -1154,4 +1317,46 @@ export async function generateDocumentPngBytes({ schema, state, computed, layout
   const bytes = new Uint8Array(bin.length);
   for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
   return bytes;
+}
+
+/**
+ * Generates an all-in-one ZIP pack containing PDF, DOCX, XLSX, CSV, HTML (and PNG in browser).
+ */
+export async function generateDocumentBundleZipBytes({ schema, state, computed, layout = {}, pageRange = 'all', baseName = 'document' }) {
+  const safeBase = String(baseName || 'document').replace(/[^a-zA-Z0-9._-]+/g, '-').replace(/^-|-$/g, '') || 'document';
+  const zip = new JSZip();
+
+  const [pdfBytes, docxBytes, xlsxBytes, csvBytes, htmlBytes] = await Promise.all([
+    generateDocumentPdfBytes({ schema, state, computed, layout, pageRange }),
+    generateDocxBytes({ schema, state, computed, layout }),
+    generateXlsxBytes({ schema, state, computed, layout }),
+    generateDocumentCsvBytes({ schema, state, computed, layout }),
+    generateDocumentHtmlBytes({ schema, state, computed, layout })
+  ]);
+
+  zip.file(`${safeBase}.pdf`, pdfBytes);
+  zip.file(`${safeBase}.docx`, docxBytes);
+  zip.file(`${safeBase}.xlsx`, xlsxBytes);
+  zip.file(`${safeBase}.csv`, csvBytes);
+  zip.file(`${safeBase}.html`, htmlBytes);
+
+  if (typeof document !== 'undefined') {
+    try {
+      const pngBytes = await generateDocumentPngBytes({ schema, state, computed, layout });
+      zip.file(`${safeBase}.png`, pngBytes);
+    } catch {
+      // Optional PNG skipped if canvas unavailable
+    }
+  }
+
+  zip.file('README.txt',
+    `EverydayKit Document Bundle\n` +
+    `Document: ${schema.documentTitle || safeBase}\n` +
+    `Template: ${layout.template || schema.defaultTemplate || 'modern'}\n` +
+    `Font: ${layout.fontStyle || 'sans'}\n` +
+    `Stamp: ${layout.stamp || 'none'}\n` +
+    `Generated locally in your browser with zero server uploads.\n`
+  );
+
+  return await zip.generateAsync({ type: 'uint8array' });
 }

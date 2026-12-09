@@ -195,6 +195,8 @@
 
 /* Printable Paper Canvas (always light-paper contrast for accurate PDF output) */
 .doc-paper {
+  position: relative;
+  overflow: hidden;
   background: #FFFFFF;
   color: #0F172A;
   border-radius: var(--radius-sm);
@@ -210,6 +212,44 @@
   max-width: 794px;
   min-height: 540px;
 }
+
+.doc-font-sans { font-family: var(--font-sans); }
+.doc-font-serif { font-family: Georgia, Cambria, 'Times New Roman', serif; }
+.doc-font-mono { font-family: var(--font-mono); }
+
+.doc-stamp-watermark {
+  position: absolute;
+  top: 44%;
+  left: 50%;
+  transform: translate(-50%, -50%) rotate(-24deg);
+  font-size: 3.4rem;
+  font-weight: 900;
+  letter-spacing: 0.14em;
+  padding: 8px 24px;
+  border: 4px solid currentColor;
+  border-radius: 12px;
+  opacity: 0.085;
+  pointer-events: none;
+  user-select: none;
+  white-space: nowrap;
+}
+
+.doc-stamp-badge {
+  display: inline-block;
+  margin-top: 6px;
+  padding: 2px 9px;
+  border: 1.5px solid currentColor;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+}
+
+.doc-stamp-tone-paid,
+.doc-stamp-tone-approved { color: #059669; }
+.doc-stamp-tone-draft { color: #64748B; }
+.doc-stamp-tone-confidential,
+.doc-stamp-tone-urgent { color: #BE123C; }
 
 .doc-size-receipt {
   max-width: 340px;
@@ -511,6 +551,67 @@
   border-bottom: 1px solid #334155;
   height: 36px;
   margin-bottom: 4px;
+}
+
+.doc-sign-img {
+  display: block;
+  max-width: 150px;
+  max-height: 48px;
+  margin: 0 auto -6px;
+  object-fit: contain;
+}
+
+.doc-qr-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 8px;
+  border: 1px solid #E2E8F0;
+  border-radius: 8px;
+  background: #F8FAFC;
+}
+
+.doc-qr-img {
+  width: 74px;
+  height: 74px;
+  display: block;
+}
+
+.doc-qr-label {
+  font-size: 10px;
+  font-weight: 600;
+  color: #475569;
+  text-align: center;
+}
+
+.doc-studio-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 14px;
+  margin-bottom: var(--space-3);
+}
+
+.doc-studio-archive-select {
+  width: auto;
+  min-width: 185px;
+  min-height: 34px;
+  padding: 4px 10px;
+}
+
+.doc-sig-pad-canvas {
+  width: 100%;
+  max-width: 340px;
+  height: 104px;
+  background: #FFFFFF;
+  border: 1.5px dashed var(--border-strong);
+  border-radius: var(--radius-xs);
+  cursor: crosshair;
+  touch-action: none;
+  display: block;
 }
 
 .doc-export-verified-bar {

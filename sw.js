@@ -4,7 +4,7 @@
  * - Progressively caches visited tool HTML pages & modules (avoids downloading all 446 tools at install)
  * - NEVER caches /api/*, /owner/*, non-GET requests, blob:, or user-uploaded files
  */
-const CACHE_VERSION = 'v3.3.0';
+const CACHE_VERSION = 'v3.4.0';
 const SHELL_CACHE = 'everydaykit-shell-' + CACHE_VERSION;
 const RUNTIME_CACHE = 'everydaykit-tools-' + CACHE_VERSION;
 
@@ -34,7 +34,8 @@ const SHELL_ASSETS = [
   './js/i18n/locales-european.js',
   './js/i18n/i18n.js',
   './js/components/language-modal.js',
-  './assets/vendor/lucide.esm.js'
+  './assets/vendor/lucide.esm.js',
+  './assets/vendor/qrcode.esm.js'
 ];
 
 function swShouldBypass(urlString, method) {
