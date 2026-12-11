@@ -15,7 +15,7 @@ export const SPONSOR_TIERS = Object.freeze([
     benefits: [
       'Featured placement at the top of the Sponsors directory',
       'Company link & short mission blurb (strictly no third-party tracking scripts)',
-      'Supports free infrastructure for all 550+ browser-local utilities'
+      'Supports free infrastructure for all 570+ browser-local utilities'
     ]
   },
   {

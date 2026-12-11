@@ -1,7 +1,7 @@
 export const SITE_CONFIG = Object.freeze({
   name: 'EverydayKit',
   tagline: 'One website. Every useful tool. Absolutely free.',
-  shortDescription: 'Free, privacy-first, all-in-one online utility platform with 550+ everyday tools across 40 sectors. No login, no subscriptions, 100% browser-based.',
+  shortDescription: 'Free, privacy-first, all-in-one online utility platform with 570+ everyday tools across 40 sectors. No login, no subscriptions, 100% browser-based.',
   baseUrl: 'https://everydaykit.com',
   contactEmail: 'hello@everydaykit.com',
   githubUrl: 'https://github.com/everydaykit/everydaykit',

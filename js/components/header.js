@@ -62,7 +62,7 @@ export function mountHeader(activeNav = '') {
         { label: 'Resume & Cover Letter', href: resolvePath('tools/document-generators/resume-builder.html'), iconName: 'UserCheck' },
         { label: 'SOP, Policy & Tech Docs', href: resolvePath('tools/document-generators/sop-generator.html'), iconName: 'BookOpen' },
         { label: 'Meeting Minutes & Reports', href: resolvePath('tools/document-generators/meeting-minutes-creator.html'), iconName: 'ClipboardList' },
-        { label: 'All 22 Document Tools →', href: resolvePath('pages/document-tools.html'), iconName: 'Layers', isFooter: true }
+        { label: 'All 28 Document Tools →', href: resolvePath('pages/document-tools.html'), iconName: 'Layers', isFooter: true }
       ]
     },
     {
@@ -76,7 +76,7 @@ export function mountHeader(activeNav = '') {
         { label: 'Reorder, Extract & Crop', href: resolvePath('tools/pdf-tools/extract-pdf-pages.html'), iconName: 'Scissors' },
         { label: 'Watermark & Page Numbers', href: resolvePath('tools/pdf-tools/watermark-pdf.html'), iconName: 'Stamp' },
         { label: 'PDF to Images & Images to PDF', href: resolvePath('tools/pdf-tools/pdf-to-images.html'), iconName: 'FileImage' },
-        { label: 'All 14 PDF Tools →', href: resolvePath('pages/pdf-tools.html'), iconName: 'FileText', isFooter: true }
+        { label: 'All 16 PDF Tools →', href: resolvePath('pages/pdf-tools.html'), iconName: 'FileText', isFooter: true }
       ]
     },
     {
@@ -90,7 +90,7 @@ export function mountHeader(activeNav = '') {
         { label: 'Remove Background & Watermark', href: resolvePath('tools/image-tools/image-background-remover.html'), iconName: 'Eraser' },
         { label: 'EXIF Viewer & Passport Photo', href: resolvePath('tools/image-tools/image-metadata-viewer.html'), iconName: 'Eye' },
         { label: 'SVG Optimizer & Favicon Pack', href: resolvePath('tools/image-tools/svg-sanitizer-previewer.html'), iconName: 'Sparkles' },
-        { label: 'All 14 Image Tools →', href: resolvePath('pages/image-tools.html'), iconName: 'Image', isFooter: true }
+        { label: 'All 16 Image Tools →', href: resolvePath('pages/image-tools.html'), iconName: 'Image', isFooter: true }
       ]
     },
     {
@@ -149,7 +149,12 @@ export function mountHeader(activeNav = '') {
     }
     closeActiveDropdown();
     wrap.classList.add('is-open');
+    panel.classList.remove('nav-dropdown-panel--end');
     panel.hidden = false;
+    const rect = panel.getBoundingClientRect();
+    if (rect.right > (window.innerWidth || 1280) - 12) {
+      panel.classList.add('nav-dropdown-panel--end');
+    }
     btn.setAttribute('aria-expanded', 'true');
     openDropdownWrap = wrap;
     openDropdownPanel = panel;

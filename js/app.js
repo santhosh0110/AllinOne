@@ -7,6 +7,7 @@ import { initLiveUserCounter } from './metrics/live-users.js';
 import { initDonationPopupSystem } from './components/donation-popup.js';
 import { mountHeader } from './components/header.js';
 import { mountFooter } from './components/footer.js';
+import { initCustomSelects } from './components/custom-select.js';
 import { createToolCardSkeletons } from './components/tool-card.js';
 import { clearEl } from './utils/dom.js';
 import { getToolById } from '../config/tool-registry.js';
@@ -41,6 +42,7 @@ async function bootstrap() {
   const toolId = document.body.dataset.toolId || '';
   mountHeader(pageType);
   mountFooter();
+  initCustomSelects();
 
   onLanguageChange(() => {
     mountHeader(pageType);

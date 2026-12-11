@@ -64,7 +64,7 @@ export const EN_TRANSLATIONS = Object.freeze({
 
   // Home Sections & Universal Search
   sectionQuickActions: 'Quick Actions',
-  sectionAllToolsArrow: 'All 550 Tools →',
+  sectionAllToolsArrow: 'All 570 Tools →',
   sectionRecentFiles: 'Recent Files',
   sectionYourTools: 'Your Tools',
   sectionFavoritesArrow: 'Favorites →',
@@ -178,7 +178,7 @@ export const STATIC_TEXT_TO_KEY = Object.freeze({
   'Active Users': 'kpiActiveUsers',
   'Live now': 'liveNow',
   'Quick Actions': 'sectionQuickActions',
-  'All 550 Tools →': 'sectionAllToolsArrow',
+  'All 570 Tools →': 'sectionAllToolsArrow',
   'Recent Files': 'sectionRecentFiles',
   'Clear History': 'clearHistory',
   'Your Tools': 'sectionYourTools',

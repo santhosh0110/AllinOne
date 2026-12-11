@@ -30,7 +30,7 @@ export function initSponsorsPage() {
       el('h3', { class: 'empty-state-title', textContent: 'No Company Sponsors Yet' }),
       el('p', {
         class: 'section-subtitle mx-auto',
-        textContent: 'EverydayKit currently has no company sponsors. Your organization can be the first company featured here while helping keep all 550+ utilities 100% free and ad-tracker free.'
+        textContent: 'EverydayKit currently has no company sponsors. Your organization can be the first company featured here while helping keep all 570+ utilities 100% free and ad-tracker free.'
       }),
       el('div', { class: 'tool-action-bar justify-center mt-4' }, [
         el('a', { href: resolvePath('pages/contact.html'), class: 'btn btn-primary btn-sm' }, [

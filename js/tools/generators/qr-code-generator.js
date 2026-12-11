@@ -204,7 +204,7 @@ export function initTool() {
 
   root.appendChild(
     el('div', { class: 'tool-panel' }, [
-      el('div', { class: 'tool-form-grid' }, [
+      el('div', { class: 'tool-form-grid tool-form-grid--3' }, [
         el('div', { class: 'form-group' }, [
           el('label', { for: 'qr-type', class: 'form-label', textContent: 'QR Content Type' }),
           typeSel
