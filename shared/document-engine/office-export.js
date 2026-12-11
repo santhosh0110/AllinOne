@@ -427,9 +427,10 @@ export async function generateDocumentPdfBytes({ schema, state, computed, layout
   const isLandscape = !isReceipt && model.layout.orientation === 'landscape';
   const W = isReceipt ? 260 : (isLandscape ? 842 : 595);
   const H = isReceipt ? 842 : (isLandscape ? 595 : 842);
-  const margin = isReceipt ? 16 : 40;
+  const margin = isReceipt ? 16 : 30;
   const contentWidth = W - margin * 2;
-  const wrapChars = isReceipt ? 38 : (isLandscape ? 124 : 84);
+  const wrapChars = isReceipt ? 38 : (isLandscape ? 132 : 92);
+  const bottomLimit = isReceipt ? 28 : 34;
   const [ar, ag, ab] = getAccentPalette(model.layout.template).rgb;
   const accentColor = rgb(ar, ag, ab);
 
@@ -457,8 +458,8 @@ export async function generateDocumentPdfBytes({ schema, state, computed, layout
   };
   drawWatermarkIfNeeded(page);
 
-  const ensureSpace = (needed = 24) => {
-    if (y - needed < margin + 26) {
+  const ensureSpace = (needed = 20) => {
+    if (y - needed < bottomLimit) {
       page = fullPdf.addPage([W, H]);
       drawWatermarkIfNeeded(page);
       y = H - margin;
@@ -466,74 +467,151 @@ export async function generateDocumentPdfBytes({ schema, state, computed, layout
   };
 
   // Top Header Band
-  const logoOffset = embeddedLogo ? 42 : 0;
+  const logoOffset = embeddedLogo ? 40 : 0;
   if (embeddedLogo) {
-    const dims = embeddedLogo.scaleToFit(34, 34);
+    const dims = embeddedLogo.scaleToFit(32, 32);
     page.drawImage(embeddedLogo, { x: margin, y: y - dims.height + 8, width: dims.width, height: dims.height });
   }
 
   const titleText = toWinAnsiSafe(model.title.toUpperCase());
   const docNoText = toWinAnsiSafe(`#${model.docNo}`);
-  const titleSize = isReceipt ? 12 : 16;
-  const docNoSize = isReceipt ? 9.5 : 11;
+  const titleSize = isReceipt ? 11.5 : 15;
+  const docNoSize = isReceipt ? 9 : 10.5;
   const docNoWidth = bold.widthOfTextAtSize(docNoText, docNoSize);
 
   page.drawText(titleText, { x: margin + logoOffset, y, size: titleSize, font: bold, color: rgb(0.08, 0.1, 0.14) });
   if (!isReceipt) {
     page.drawText(docNoText, { x: Math.max(margin, W - margin - docNoWidth), y, size: docNoSize, font: bold, color: accentColor });
+    if (stampMeta) {
+      const [sr, sg, sb] = stampMeta.pdfRgb;
+      const badgeW = Math.min(104, bold.widthOfTextAtSize(stampMeta.label, 7.5) + 12);
+      const badgeX = W - margin - badgeW;
+      page.drawRectangle({ x: badgeX, y: y - 19, width: badgeW, height: 14, borderWidth: 1, borderColor: rgb(sr, sg, sb) });
+      page.drawText(stampMeta.label, { x: badgeX + 6, y: y - 15.5, size: 7.5, font: bold, color: rgb(sr, sg, sb) });
+    }
   } else {
-    y -= 15;
+    y -= 13;
     page.drawText(docNoText, { x: margin, y, size: docNoSize, font: bold, color: accentColor });
   }
-  y -= 18;
+  y -= 15;
 
   // Issuer block
   if (model.issuer.name) {
-    page.drawText(toWinAnsiSafe(model.issuer.name), { x: margin + logoOffset, y, size: isReceipt ? 9.5 : 11, font: bold, color: accentColor });
-    y -= 14;
+    page.drawText(toWinAnsiSafe(model.issuer.name), { x: margin + logoOffset, y, size: isReceipt ? 9 : 10.5, font: bold, color: accentColor });
+    y -= 12.5;
   }
   const issuerSub = [
-    ...wrapText(model.issuer.address, wrapChars),
+    ...wrapText(model.issuer.address, isReceipt ? wrapChars : Math.floor(wrapChars * 0.72)),
     [model.issuer.phone, model.issuer.email].filter(Boolean).join(' | '),
-    model.issuer.gstin ? `GSTIN: ${model.issuer.gstin}` : '',
-    model.issuer.state ? `State: ${model.issuer.state}` : '',
-    model.issuer.reverseCharge ? 'Reverse Charge Applicable' : ''
+    [
+      model.issuer.gstin ? `GSTIN: ${model.issuer.gstin}` : '',
+      model.issuer.state ? `State: ${model.issuer.state}` : '',
+      model.issuer.reverseCharge ? 'Reverse Charge Applicable' : ''
+    ].filter(Boolean).join(' | ')
   ].filter(Boolean);
 
   for (const line of issuerSub) {
-    ensureSpace(14);
-    page.drawText(toWinAnsiSafe(line), { x: margin, y, size: isReceipt ? 8 : 9, font, color: rgb(0.32, 0.36, 0.44) });
-    y -= 12;
+    ensureSpace(12);
+    page.drawText(toWinAnsiSafe(line), { x: margin, y, size: isReceipt ? 7.8 : 8.5, font, color: rgb(0.32, 0.36, 0.44) });
+    y -= 10.5;
   }
 
-  y -= 4;
-  page.drawLine({ start: { x: margin, y }, end: { x: W - margin, y }, thickness: 1.4, color: accentColor });
-  y -= 14;
+  y -= 3;
+  page.drawLine({ start: { x: margin, y }, end: { x: W - margin, y }, thickness: 1.2, color: accentColor });
+  y -= 11;
 
-  // Parties & Metadata
-  for (const party of model.parties) {
-    ensureSpace(24);
-    page.drawText(toWinAnsiSafe(party.title.toUpperCase()), { x: margin, y, size: 8.5, font: bold, color: accentColor });
-    y -= 12;
-    for (const pLine of party.lines) {
-      for (const wrapped of wrapText(pLine, wrapChars)) {
-        ensureSpace(14);
-        page.drawText(toWinAnsiSafe(wrapped), { x: margin, y, size: isReceipt ? 8.5 : 9.5, font, color: rgb(0.14, 0.16, 0.22) });
-        y -= 12.5;
+  // Parties (2-column side-by-side grid on A4, stacked on 80mm Receipt)
+  if (!isReceipt && model.parties.length >= 2) {
+    const colGap = 14;
+    const colW = (contentWidth - colGap) / 2;
+    const colWrap = Math.max(28, Math.floor(colW / 4.8));
+    for (let i = 0; i < model.parties.length; i += 2) {
+      const leftParty = model.parties[i];
+      const rightParty = model.parties[i + 1];
+      const buildLines = (p) => {
+        if (!p) return [];
+        const out = [{ text: p.title.toUpperCase(), isTitle: true }];
+        for (const pl of p.lines) {
+          for (const w of wrapText(pl, colWrap)) out.push({ text: w, isTitle: false });
+        }
+        return out;
+      };
+      const lLines = buildLines(leftParty);
+      const rLines = buildLines(rightParty);
+      const maxRows = Math.max(lLines.length, rLines.length);
+      ensureSpace(maxRows * 10.5 + 8);
+      for (let r = 0; r < maxRows; r++) {
+        const ly = y - r * 10.5;
+        if (lLines[r]) {
+          page.drawText(toWinAnsiSafe(lLines[r].text), {
+            x: margin,
+            y: ly,
+            size: lLines[r].isTitle ? 8 : 8.8,
+            font: lLines[r].isTitle ? bold : font,
+            color: lLines[r].isTitle ? accentColor : rgb(0.14, 0.16, 0.22)
+          });
+        }
+        if (rLines[r]) {
+          page.drawText(toWinAnsiSafe(rLines[r].text), {
+            x: margin + colW + colGap,
+            y: ly,
+            size: rLines[r].isTitle ? 8 : 8.8,
+            font: rLines[r].isTitle ? bold : font,
+            color: rLines[r].isTitle ? accentColor : rgb(0.14, 0.16, 0.22)
+          });
+        }
       }
+      y -= maxRows * 10.5 + 5;
     }
-    y -= 4;
+  } else {
+    for (const party of model.parties) {
+      ensureSpace(20);
+      page.drawText(toWinAnsiSafe(party.title.toUpperCase()), { x: margin, y, size: 8, font: bold, color: accentColor });
+      y -= 10.5;
+      for (const pLine of party.lines) {
+        for (const wrapped of wrapText(pLine, wrapChars)) {
+          ensureSpace(12);
+          page.drawText(toWinAnsiSafe(wrapped), { x: margin, y, size: isReceipt ? 8 : 8.8, font, color: rgb(0.14, 0.16, 0.22) });
+          y -= 10.5;
+        }
+      }
+      y -= 3;
+    }
   }
 
+  // Metadata (compact 2-column key-value grid on A4)
   if (model.metaPairs.length > 0) {
-    for (const m of model.metaPairs) {
-      for (const ln of wrapText(`${m.label}: ${m.value}`, wrapChars)) {
-        ensureSpace(14);
-        page.drawText(toWinAnsiSafe(ln), { x: margin, y, size: isReceipt ? 8.5 : 9.5, font, color: rgb(0.18, 0.2, 0.25) });
-        y -= 13;
+    if (!isReceipt && model.metaPairs.length >= 2) {
+      const colW = (contentWidth - 14) / 2;
+      const metaWrap = Math.max(28, Math.floor(colW / 4.8));
+      for (let i = 0; i < model.metaPairs.length; i += 2) {
+        const leftM = model.metaPairs[i];
+        const rightM = model.metaPairs[i + 1];
+        const lText = wrapText(`${leftM.label}: ${leftM.value}`, metaWrap);
+        const rText = rightM ? wrapText(`${rightM.label}: ${rightM.value}`, metaWrap) : [];
+        const rowsNeeded = Math.max(lText.length, rText.length);
+        ensureSpace(rowsNeeded * 10.5 + 4);
+        for (let r = 0; r < rowsNeeded; r++) {
+          if (lText[r]) {
+            page.drawText(toWinAnsiSafe(lText[r]), { x: margin, y: y - r * 10.5, size: 8.5, font, color: rgb(0.18, 0.2, 0.25) });
+          }
+          if (rText[r]) {
+            page.drawText(toWinAnsiSafe(rText[r]), { x: margin + colW + 14, y: y - r * 10.5, size: 8.5, font, color: rgb(0.18, 0.2, 0.25) });
+          }
+        }
+        y -= rowsNeeded * 10.5;
       }
+      y -= 4;
+    } else {
+      for (const m of model.metaPairs) {
+        for (const ln of wrapText(`${m.label}: ${m.value}`, wrapChars)) {
+          ensureSpace(12);
+          page.drawText(toWinAnsiSafe(ln), { x: margin, y, size: isReceipt ? 8 : 8.8, font, color: rgb(0.18, 0.2, 0.25) });
+          y -= 10.5;
+        }
+      }
+      y -= 4;
     }
-    y -= 6;
   }
 
   // Narrative Blocks (Letters, Resumes, SOPs, Policies, Certificates, MoM, Proposals)
@@ -592,28 +670,29 @@ export async function generateDocumentPdfBytes({ schema, state, computed, layout
 
     const colWidths = estimateColumnWidths(headers, rows, contentWidth);
     const drawHeaderRow = () => {
-      ensureSpace(26);
-      page.drawRectangle({ x: margin, y: y - 4, width: contentWidth, height: 17, color: rgb(0.95, 0.96, 0.98) });
+      ensureSpace(20);
+      page.drawRectangle({ x: margin, y: y - 3.5, width: contentWidth, height: 15, color: rgb(0.95, 0.96, 0.98) });
       let cx = margin + 4;
       for (let i = 0; i < headers.length; i++) {
-        const txt = toWinAnsiSafe(headers[i]).slice(0, Math.max(4, Math.floor(colWidths[i] / 5.2)));
-        page.drawText(txt, { x: cx, y, size: 8.5, font: bold, color: rgb(0.08, 0.1, 0.14) });
+        const txt = toWinAnsiSafe(headers[i]).slice(0, Math.max(4, Math.floor(colWidths[i] / 4.8)));
+        page.drawText(txt, { x: cx, y, size: 8, font: bold, color: rgb(0.08, 0.1, 0.14) });
         cx += colWidths[i];
       }
-      y -= 16;
+      y -= 14;
     };
 
     drawHeaderRow();
 
     for (const row of rows) {
       const wrappedCols = row.map((cell, i) => {
-        const maxCh = Math.max(6, Math.floor((colWidths[i] - 6) / 5.1));
+        const maxCh = Math.max(6, Math.floor((colWidths[i] - 5) / 4.7));
         return wrapText(cell ?? '', maxCh);
       });
       const maxLines = Math.max(...wrappedCols.map((c) => c.length));
-      const rowHeight = maxLines * 12 + 5;
-      if (y - rowHeight < margin + 26) {
+      const rowHeight = maxLines * 10 + 4;
+      if (y - rowHeight < bottomLimit) {
         page = fullPdf.addPage([W, H]);
+        drawWatermarkIfNeeded(page);
         y = H - margin;
         drawHeaderRow();
       }
@@ -621,106 +700,166 @@ export async function generateDocumentPdfBytes({ schema, state, computed, layout
       for (let i = 0; i < wrappedCols.length; i++) {
         let cy = y;
         for (const ln of wrappedCols[i]) {
-          page.drawText(toWinAnsiSafe(ln), { x: cx, y: cy, size: 8.5, font, color: rgb(0.16, 0.18, 0.24) });
-          cy -= 12;
+          page.drawText(toWinAnsiSafe(ln), { x: cx, y: cy, size: 8, font, color: rgb(0.16, 0.18, 0.24) });
+          cy -= 10;
         }
         cx += colWidths[i];
       }
       y -= rowHeight;
-      page.drawLine({ start: { x: margin, y: y + 4 }, end: { x: W - margin, y: y + 4 }, thickness: 0.4, color: rgb(0.88, 0.9, 0.93) });
+      page.drawLine({ start: { x: margin, y: y + 3 }, end: { x: W - margin, y: y + 3 }, thickness: 0.35, color: rgb(0.88, 0.9, 0.93) });
     }
   };
 
   drawTable(model.tableHeaders, model.tableRows);
   drawTable(model.hsnSummaryHeaders, model.hsnSummaryRows, 'HSN / SAC Tax Summary');
 
-  // Summary Totals Block
-  if (model.summaryRows.length > 0) {
-    y -= 10;
-    ensureSpace(22);
-    page.drawLine({ start: { x: margin, y }, end: { x: W - margin, y }, thickness: 1, color: accentColor });
-    y -= 15;
+  // Summary Totals + Notes/Terms Row (Side-by-side on A4, stacked on Receipt)
+  if (!isReceipt && (model.summaryRows.length > 0 || model.notes || model.terms)) {
+    const leftW = contentWidth * 0.49;
+    const rightX = margin + contentWidth * 0.53;
+    const rightW = contentWidth * 0.47;
+    const leftWrap = Math.max(28, Math.floor(leftW / 4.7));
+    const rightWrap = Math.max(26, Math.floor(rightW / 5));
+
+    const leftOps = [];
+    if (model.notes) {
+      leftOps.push({ text: 'NOTES', isHead: true });
+      for (const ln of wrapText(model.notes, leftWrap)) leftOps.push({ text: ln, isHead: false });
+    }
+    if (model.terms) {
+      if (leftOps.length) leftOps.push({ text: '', isSpacer: true });
+      leftOps.push({ text: 'TERMS & CONDITIONS', isHead: true });
+      for (const ln of wrapText(model.terms, leftWrap)) leftOps.push({ text: ln, isHead: false });
+    }
+
+    const rightOps = [];
     for (const [k, v] of model.summaryRows) {
       const isGrand = /total|net payable/i.test(k);
-      for (const ln of wrapText(`${k}: ${v}`, wrapChars)) {
-        ensureSpace(16);
-        page.drawText(toWinAnsiSafe(ln), {
-          x: margin,
-          y,
-          size: isReceipt ? (isGrand ? 10 : 8.5) : (isGrand ? 11.5 : 9.8),
-          font: isGrand || k.includes('GST') || k.includes('Subtotal') ? bold : font,
-          color: isGrand ? accentColor : rgb(0.12, 0.14, 0.19)
-        });
-        y -= isGrand ? 16 : 14;
+      for (const ln of wrapText(`${k}: ${v}`, rightWrap)) {
+        rightOps.push({ text: ln, isGrand, isBold: isGrand || k.includes('GST') || k.includes('Subtotal') });
+      }
+    }
+
+    const blockHeight = Math.max(leftOps.length * 11, rightOps.length * 13 + 8);
+    y -= 8;
+    ensureSpace(blockHeight + 8);
+    const topY = y;
+
+    if (rightOps.length > 0) {
+      page.drawLine({ start: { x: rightX, y: topY + 2 }, end: { x: W - margin, y: topY + 2 }, thickness: 0.9, color: accentColor });
+    }
+
+    let ly = topY - 8;
+    for (const op of leftOps) {
+      if (op.isSpacer) { ly -= 4; continue; }
+      page.drawText(toWinAnsiSafe(op.text), {
+        x: margin,
+        y: ly,
+        size: op.isHead ? 8 : 8.4,
+        font: op.isHead ? bold : font,
+        color: op.isHead ? accentColor : rgb(0.28, 0.31, 0.38)
+      });
+      ly -= 11;
+    }
+
+    let ry = topY - 10;
+    for (const op of rightOps) {
+      page.drawText(toWinAnsiSafe(op.text), {
+        x: rightX,
+        y: ry,
+        size: op.isGrand ? 10.5 : 9,
+        font: op.isBold ? bold : font,
+        color: op.isGrand ? accentColor : rgb(0.12, 0.14, 0.19)
+      });
+      ry -= op.isGrand ? 14 : 12;
+    }
+
+    y = Math.min(ly, ry) - 4;
+  } else {
+    if (model.summaryRows.length > 0) {
+      y -= 8;
+      ensureSpace(20);
+      page.drawLine({ start: { x: margin, y }, end: { x: W - margin, y }, thickness: 1, color: accentColor });
+      y -= 13;
+      for (const [k, v] of model.summaryRows) {
+        const isGrand = /total|net payable/i.test(k);
+        for (const ln of wrapText(`${k}: ${v}`, wrapChars)) {
+          ensureSpace(14);
+          page.drawText(toWinAnsiSafe(ln), {
+            x: margin,
+            y,
+            size: isGrand ? 9.5 : 8.2,
+            font: isGrand || k.includes('GST') || k.includes('Subtotal') ? bold : font,
+            color: isGrand ? accentColor : rgb(0.12, 0.14, 0.19)
+          });
+          y -= isGrand ? 14 : 11.5;
+        }
+      }
+    }
+    if (model.notes) {
+      y -= 6;
+      ensureSpace(18);
+      page.drawText('NOTES', { x: margin, y, size: 8, font: bold, color: accentColor });
+      y -= 10.5;
+      for (const ln of wrapText(model.notes, wrapChars)) {
+        ensureSpace(12);
+        page.drawText(toWinAnsiSafe(ln), { x: margin, y, size: 8, font, color: rgb(0.28, 0.31, 0.38) });
+        y -= 10.5;
+      }
+    }
+    if (model.terms) {
+      y -= 5;
+      ensureSpace(18);
+      page.drawText('TERMS & CONDITIONS', { x: margin, y, size: 8, font: bold, color: accentColor });
+      y -= 10.5;
+      for (const ln of wrapText(model.terms, wrapChars)) {
+        ensureSpace(12);
+        page.drawText(toWinAnsiSafe(ln), { x: margin, y, size: 8, font, color: rgb(0.28, 0.31, 0.38) });
+        y -= 10.5;
       }
     }
   }
 
-  // Notes, Terms & Authorized Signatory
-  if (model.notes) {
-    y -= 8;
-    ensureSpace(20);
-    page.drawText('NOTES', { x: margin, y, size: 8.5, font: bold, color: accentColor });
-    y -= 12;
-    for (const ln of wrapText(model.notes, wrapChars)) {
-      ensureSpace(14);
-      page.drawText(toWinAnsiSafe(ln), { x: margin, y, size: 9, font, color: rgb(0.28, 0.31, 0.38) });
-      y -= 12.5;
-    }
-  }
-
-  if (model.terms) {
-    y -= 6;
-    ensureSpace(20);
-    page.drawText('TERMS & CONDITIONS', { x: margin, y, size: 8.5, font: bold, color: accentColor });
-    y -= 12;
-    for (const ln of wrapText(model.terms, wrapChars)) {
-      ensureSpace(14);
-      page.drawText(toWinAnsiSafe(ln), { x: margin, y, size: 9, font, color: rgb(0.28, 0.31, 0.38) });
-      y -= 12.5;
-    }
-  }
-
-  if (stampMeta) {
+  if (stampMeta && isReceipt) {
     const [sr, sg, sb] = stampMeta.pdfRgb;
-    ensureSpace(22);
-    const badgeW = Math.min(110, bold.widthOfTextAtSize(stampMeta.label, 8.5) + 14);
-    page.drawRectangle({ x: margin, y: y - 4, width: badgeW, height: 16, borderWidth: 1, borderColor: rgb(sr, sg, sb) });
-    page.drawText(stampMeta.label, { x: margin + 7, y, size: 8.5, font: bold, color: rgb(sr, sg, sb) });
-    y -= 20;
+    ensureSpace(20);
+    const badgeW = Math.min(100, bold.widthOfTextAtSize(stampMeta.label, 8) + 12);
+    page.drawRectangle({ x: margin, y: y - 4, width: badgeW, height: 15, borderWidth: 1, borderColor: rgb(sr, sg, sb) });
+    page.drawText(stampMeta.label, { x: margin + 6, y, size: 8, font: bold, color: rgb(sr, sg, sb) });
+    y -= 18;
   }
 
   if (embeddedQr || embeddedSignature || model.signatoryName) {
-    const blockNeed = Math.max(embeddedQr ? 74 : 0, (embeddedSignature ? 42 : 0) + (model.signatoryName ? 22 : 0), 42);
-    ensureSpace(blockNeed + 16);
-    const blockTop = y - 6;
+    const blockNeed = Math.max(embeddedQr ? 64 : 0, (embeddedSignature ? 36 : 0) + (model.signatoryName ? 20 : 0), 36);
+    ensureSpace(blockNeed + 10);
+    const blockTop = y - 4;
     if (embeddedQr) {
-      const qrDims = embeddedQr.scaleToFit(56, 56);
+      const qrDims = embeddedQr.scaleToFit(50, 50);
       page.drawImage(embeddedQr, { x: margin, y: blockTop - qrDims.height, width: qrDims.width, height: qrDims.height });
       if (model.qrCaption) {
         page.drawText(toWinAnsiSafe(model.qrCaption.slice(0, 42)), {
           x: margin,
-          y: blockTop - qrDims.height - 10,
-          size: 7.5,
+          y: blockTop - qrDims.height - 9,
+          size: 7.2,
           font,
           color: rgb(0.32, 0.36, 0.44)
         });
       }
     }
     if (embeddedSignature || model.signatoryName) {
-      const sigX = isReceipt ? (embeddedQr ? margin + 70 : margin) : Math.max(margin, W - margin - 170);
+      const sigX = isReceipt ? (embeddedQr ? margin + 64 : margin) : Math.max(margin, W - margin - 168);
       let sigY = blockTop;
       if (embeddedSignature) {
-        const sigDims = embeddedSignature.scaleToFit(120, 36);
+        const sigDims = embeddedSignature.scaleToFit(116, 32);
         page.drawImage(embeddedSignature, { x: sigX, y: sigY - sigDims.height, width: sigDims.width, height: sigDims.height });
-        sigY -= sigDims.height + 6;
+        sigY -= sigDims.height + 5;
       } else {
-        sigY -= 16;
+        sigY -= 14;
       }
-      page.drawLine({ start: { x: sigX, y: sigY }, end: { x: Math.min(W - margin, sigX + 165), y: sigY }, thickness: 0.8, color: rgb(0.3, 0.34, 0.42) });
-      sigY -= 12;
+      page.drawLine({ start: { x: sigX, y: sigY }, end: { x: Math.min(W - margin, sigX + 162), y: sigY }, thickness: 0.8, color: rgb(0.3, 0.34, 0.42) });
+      sigY -= 11;
       if (model.signatoryName) {
-        page.drawText(toWinAnsiSafe(model.signatoryName), { x: sigX, y: sigY, size: 9.5, font: bold, color: rgb(0.12, 0.14, 0.2) });
+        page.drawText(toWinAnsiSafe(model.signatoryName), { x: sigX, y: sigY, size: 9, font: bold, color: rgb(0.12, 0.14, 0.2) });
       }
     }
     y = blockTop - blockNeed;
@@ -732,8 +871,8 @@ export async function generateDocumentPdfBytes({ schema, state, computed, layout
     const p = fullPdf.getPage(i);
     p.drawText(toWinAnsiSafe(`Page ${i + 1} of ${totalPages} | Generated locally by EverydayKit`), {
       x: margin,
-      y: 18,
-      size: 8,
+      y: 13,
+      size: 7.8,
       font,
       color: rgb(0.45, 0.48, 0.55)
     });

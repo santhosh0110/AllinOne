@@ -710,9 +710,22 @@
     position: static !important;
     width: 100% !important;
     max-width: none !important;
+    min-height: 0 !important;
     box-shadow: none !important;
     padding: 0 !important;
     margin: 0 !important;
+    gap: 10px !important;
+    font-size: 11px !important;
+    line-height: 1.35 !important;
+  }
+
+  #doc-print-sheet .doc-table th,
+  #doc-print-sheet .doc-table td {
+    padding: 4px 6px !important;
+  }
+
+  #doc-print-sheet .doc-table tr {
+    break-inside: avoid;
   }
 
   .doc-preview-canvas {

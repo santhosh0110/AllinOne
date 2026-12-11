@@ -217,6 +217,26 @@ test('Module 7: Verified PDF (portrait/landscape/receipt & page slicing), DOCX, 
   const enhancedPdf = await generateDocumentPdfBytes({ schema: INVOICE_SCHEMA, state: enhancedState, computed: invComputed, layout: enhancedLayout });
   const enhancedPdfCheck = await verifyGeneratedDocument(enhancedPdf, 'pdf');
   assert.equal(enhancedPdfCheck.ok, true);
+  assert.equal(enhancedPdfCheck.pageCount, 1, 'Standard invoice should fit cleanly on 1 single page');
+
+  // 4. Medium (10 items) stays 1 page; large (25 items) automatically spills to 2+ pages
+  const tenItems = Array.from({ length: 10 }, (_, i) => ({ description: `Hardware Kit #${i + 1}`, hsn: '8471', qty: 2, unit: 'pcs', unitPrice: 1200, discountPct: 5, taxPct: 18 }));
+  const tenState = { ...INVOICE_SCHEMA.defaults, items: tenItems, documentNumber: 'INV-10' };
+  const tenPdfCheck = await verifyGeneratedDocument(
+    await generateDocumentPdfBytes({ schema: INVOICE_SCHEMA, state: tenState, computed: calculateDocumentTotals(tenState) }),
+    'pdf'
+  );
+  assert.equal(tenPdfCheck.ok, true);
+  assert.equal(tenPdfCheck.pageCount, 1, '10-item commercial invoice should fit on 1 page');
+
+  const fortyItems = Array.from({ length: 40 }, (_, i) => ({ description: `Bulk Commercial Line Item #${i + 1} with Extended Specification`, hsn: '8471', qty: 1, unit: 'pcs', unitPrice: 500, discountPct: 0, taxPct: 18 }));
+  const largeState = { ...INVOICE_SCHEMA.defaults, items: fortyItems, documentNumber: 'INV-40' };
+  const largePdfCheck = await verifyGeneratedDocument(
+    await generateDocumentPdfBytes({ schema: INVOICE_SCHEMA, state: largeState, computed: calculateDocumentTotals(largeState) }),
+    'pdf'
+  );
+  assert.equal(largePdfCheck.ok, true);
+  assert.ok(largePdfCheck.pageCount >= 2, '40-item invoice should automatically expand onto multiple pages');
 
   const zipBytes = await generateDocumentBundleZipBytes({
     schema: INVOICE_SCHEMA,
