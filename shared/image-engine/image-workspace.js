@@ -90,15 +90,41 @@ export const IMAGE_SPECS = {
     allowedTypes: ['png', 'jpg', 'webp'],
     fields: [
       { name: 'format', label: 'Compressed Format', type: 'select', defaultValue: 'image/jpeg', options: [{ value: 'image/jpeg', label: 'JPEG' }, { value: 'image/webp', label: 'WebP (Smallest)' }] },
-      { name: 'quality', label: 'Quality (0.1 – 0.95)', type: 'number', defaultValue: '0.7' }
+      { name: 'quality', label: 'Manual Quality (0.1 – 0.95)', type: 'number', defaultValue: '0.75' },
+      { name: 'targetKb', label: 'Auto-Fit Under Max KB (0 = use manual quality)', type: 'number', defaultValue: '0' }
     ],
     run: async ({ img, opts }) => {
       const canvas = document.createElement('canvas');
       canvas.width = img.naturalWidth;
       canvas.height = img.naturalHeight;
       canvas.getContext('2d').drawImage(img, 0, 0);
-      const blob = await canvasToBlob(canvas, opts.format, Math.max(0.1, Math.min(1, Number(opts.quality) || 0.7)));
-      return { canvas, blob, filename: `compressed.${opts.format === 'image/webp' ? 'webp' : 'jpg'}` };
+      const targetBytes = Math.max(0, Number(opts.targetKb) || 0) * 1024;
+      let usedQ = Math.max(0.1, Math.min(1, Number(opts.quality) || 0.75));
+      let blob = await canvasToBlob(canvas, opts.format, usedQ);
+      if (targetBytes > 1024 && blob && blob.size > targetBytes) {
+        let lo = 0.08;
+        let hi = usedQ;
+        for (let iter = 0; iter < 6; iter++) {
+          const mid = (lo + hi) / 2;
+          const probe = await canvasToBlob(canvas, opts.format, mid);
+          if (!probe) break;
+          if (probe.size <= targetBytes) {
+            blob = probe;
+            usedQ = mid;
+            lo = mid;
+          } else {
+            hi = mid;
+            blob = probe;
+            usedQ = mid;
+          }
+        }
+      }
+      return {
+        canvas,
+        blob,
+        filename: `compressed.${opts.format === 'image/webp' ? 'webp' : 'jpg'}`,
+        infoText: targetBytes > 0 ? `Auto-tuned quality: ${Math.round(usedQ * 100)}% (${formatFileSize(blob ? blob.size : 0)})` : ''
+      };
     }
   },
   'image-format-converter': {
@@ -146,7 +172,20 @@ export const IMAGE_SPECS = {
     allowedTypes: ['png', 'jpg', 'webp'],
     fields: [
       { name: 'text', label: 'Watermark Text', type: 'text', defaultValue: '© EverydayKit' },
-      { name: 'opacity', label: 'Opacity (0.1 – 1.0)', type: 'number', defaultValue: '0.45' },
+      { name: 'position', label: 'Placement', type: 'select', defaultValue: 'bottom-right', options: [
+        { value: 'bottom-right', label: 'Bottom Right' },
+        { value: 'bottom-left', label: 'Bottom Left' },
+        { value: 'top-right', label: 'Top Right' },
+        { value: 'center', label: 'Centered Diagonal' },
+        { value: 'tile', label: 'Repeating Grid Tile' }
+      ] },
+      { name: 'color', label: 'Text Color', type: 'select', defaultValue: '#FFFFFF', options: [
+        { value: '#FFFFFF', label: 'White Ink' },
+        { value: '#0F172A', label: 'Dark Slate' },
+        { value: '#FACC15', label: 'Gold Yellow' },
+        { value: '#EF4444', label: 'Crimson Red' }
+      ] },
+      { name: 'opacity', label: 'Opacity (0.1 – 1.0)', type: 'number', defaultValue: '0.5' },
       { name: 'fontSize', label: 'Font Size (px)', type: 'number', defaultValue: '36' }
     ],
     run: async ({ img, opts }) => {
@@ -155,14 +194,43 @@ export const IMAGE_SPECS = {
       canvas.height = img.naturalHeight;
       const ctx = canvas.getContext('2d');
       ctx.drawImage(img, 0, 0);
+      const label = opts.text || 'Watermark';
+      const sz = Math.max(10, Number(opts.fontSize) || 36);
       ctx.save();
-      ctx.globalAlpha = Math.max(0.05, Math.min(1, Number(opts.opacity) || 0.45));
-      ctx.fillStyle = '#FFFFFF';
-      ctx.strokeStyle = 'rgba(0,0,0,0.5)';
-      ctx.font = `bold ${Number(opts.fontSize) || 36}px sans-serif`;
-      ctx.textAlign = 'right';
-      ctx.strokeText(opts.text || 'Watermark', canvas.width - 24, canvas.height - 24);
-      ctx.fillText(opts.text || 'Watermark', canvas.width - 24, canvas.height - 24);
+      ctx.globalAlpha = Math.max(0.05, Math.min(1, Number(opts.opacity) || 0.5));
+      ctx.fillStyle = opts.color || '#FFFFFF';
+      ctx.strokeStyle = 'rgba(0,0,0,0.45)';
+      ctx.lineWidth = Math.max(1, Math.round(sz / 14));
+      ctx.font = `bold ${sz}px sans-serif`;
+      const pos = opts.position || 'bottom-right';
+      if (pos === 'tile') {
+        const stepX = Math.max(160, sz * 6);
+        const stepY = Math.max(110, sz * 3.5);
+        for (let y = stepY / 2; y < canvas.height + stepY; y += stepY) {
+          for (let x = stepX / 3; x < canvas.width + stepX; x += stepX) {
+            ctx.save();
+            ctx.translate(x, y);
+            ctx.rotate(-0.42);
+            ctx.strokeText(label, 0, 0);
+            ctx.fillText(label, 0, 0);
+            ctx.restore();
+          }
+        }
+      } else if (pos === 'center') {
+        ctx.translate(canvas.width / 2, canvas.height / 2);
+        ctx.rotate(-0.42);
+        ctx.textAlign = 'center';
+        ctx.strokeText(label, 0, 0);
+        ctx.fillText(label, 0, 0);
+      } else {
+        const isLeft = pos.includes('left');
+        const isTop = pos.includes('top');
+        ctx.textAlign = isLeft ? 'left' : 'right';
+        const tx = isLeft ? 24 : canvas.width - 24;
+        const ty = isTop ? Math.max(sz + 16, 28 + sz) : canvas.height - 24;
+        ctx.strokeText(label, tx, ty);
+        ctx.fillText(label, tx, ty);
+      }
       ctx.restore();
       const blob = await canvasToBlob(canvas, 'image/png', 0.95);
       return { canvas, blob, filename: 'watermarked.png' };
@@ -231,27 +299,65 @@ export const IMAGE_SPECS = {
   'passport-photo-resizer': {
     accept: 'image/png,image/jpeg,image/webp',
     allowedTypes: ['png', 'jpg', 'webp'],
-    fields: [{ name: 'presetId', label: 'Passport Standard (300 DPI)', type: 'select', defaultValue: 'us-2x2', options: PASSPORT_PRESETS.map((p) => ({ value: p.id, label: p.label })) }],
+    fields: [
+      { name: 'presetId', label: 'Passport Standard (300 DPI)', type: 'select', defaultValue: 'us-2x2', options: PASSPORT_PRESETS.map((p) => ({ value: p.id, label: p.label })) },
+      { name: 'sheetLayout', label: 'Output Sheet Layout', type: 'select', defaultValue: 'single', options: [
+        { value: 'single', label: 'Single Cutout Photo' },
+        { value: '4x6-6up', label: '4×6" Printable Sheet (6 Copies)' },
+        { value: 'a4-12up', label: 'A4 Printable Sheet (12 Copies)' }
+      ] }
+    ],
     run: async ({ img, opts }) => {
       const preset = PASSPORT_PRESETS.find((p) => p.id === opts.presetId) || PASSPORT_PRESETS[0];
-      const canvas = document.createElement('canvas');
-      canvas.width = preset.width;
-      canvas.height = preset.height;
-      const ctx = canvas.getContext('2d');
-      ctx.fillStyle = '#FFFFFF';
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      const single = document.createElement('canvas');
+      single.width = preset.width;
+      single.height = preset.height;
+      const sctx = single.getContext('2d');
+      sctx.fillStyle = '#FFFFFF';
+      sctx.fillRect(0, 0, single.width, single.height);
       const scale = Math.max(preset.width / img.naturalWidth, preset.height / img.naturalHeight);
       const w = img.naturalWidth * scale;
       const h = img.naturalHeight * scale;
-      ctx.drawImage(img, (preset.width - w) / 2, (preset.height - h) / 2, w, h);
-      const blob = await canvasToBlob(canvas, 'image/jpeg', 0.95);
-      return { canvas, blob, filename: `passport-${preset.id}.jpg` };
+      sctx.drawImage(img, (preset.width - w) / 2, (preset.height - h) / 2, w, h);
+
+      let outCanvas = single;
+      const layoutMode = opts.sheetLayout || 'single';
+      if (layoutMode !== 'single') {
+        const isA4 = layoutMode === 'a4-12up';
+        const cols = isA4 ? 4 : 3;
+        const rows = isA4 ? 3 : 2;
+        const gap = 24;
+        outCanvas = document.createElement('canvas');
+        outCanvas.width = cols * preset.width + (cols + 1) * gap;
+        outCanvas.height = rows * preset.height + (rows + 1) * gap;
+        const ctx = outCanvas.getContext('2d');
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillRect(0, 0, outCanvas.width, outCanvas.height);
+        ctx.strokeStyle = '#CBD5E1';
+        for (let r = 0; r < rows; r++) {
+          for (let c = 0; c < cols; c++) {
+            const x = gap + c * (preset.width + gap);
+            const y = gap + r * (preset.height + gap);
+            ctx.drawImage(single, x, y);
+            ctx.strokeRect(x, y, preset.width, preset.height);
+          }
+        }
+      }
+      const blob = await canvasToBlob(outCanvas, 'image/jpeg', 0.95);
+      return { canvas: outCanvas, blob, filename: `passport-${preset.id}-${layoutMode}.jpg` };
     }
   },
   'image-filters-studio': {
     accept: 'image/png,image/jpeg,image/webp',
     allowedTypes: ['png', 'jpg', 'webp'],
     fields: [
+      { name: 'preset', label: 'Quick Style Preset', type: 'select', defaultValue: 'custom', options: [
+        { value: 'custom', label: 'Custom Sliders Below' },
+        { value: 'bw', label: 'Crisp Monochrome B&W' },
+        { value: 'vintage', label: 'Warm Vintage Sepia' },
+        { value: 'vivid', label: 'Vivid High Contrast' },
+        { value: 'matte', label: 'Soft Cool Matte' }
+      ] },
       { name: 'brightness', label: 'Brightness (%)', type: 'number', defaultValue: '100' },
       { name: 'contrast', label: 'Contrast (%)', type: 'number', defaultValue: '110' },
       { name: 'saturate', label: 'Saturation (%)', type: 'number', defaultValue: '100' },
@@ -263,7 +369,14 @@ export const IMAGE_SPECS = {
       canvas.width = img.naturalWidth;
       canvas.height = img.naturalHeight;
       const ctx = canvas.getContext('2d');
-      ctx.filter = `brightness(${opts.brightness || 100}%) contrast(${opts.contrast || 100}%) saturate(${opts.saturate || 100}%) grayscale(${opts.grayscale || 0}%) blur(${opts.blur || 0}px)`;
+      const presetFilters = {
+        bw: 'grayscale(100%) contrast(125%) brightness(102%)',
+        vintage: 'sepia(55%) contrast(105%) saturate(85%) brightness(104%)',
+        vivid: 'saturate(145%) contrast(118%) brightness(102%)',
+        matte: 'contrast(90%) brightness(106%) saturate(82%)'
+      };
+      ctx.filter = presetFilters[opts.preset] ||
+        `brightness(${opts.brightness || 100}%) contrast(${opts.contrast || 100}%) saturate(${opts.saturate || 100}%) grayscale(${opts.grayscale || 0}%) blur(${opts.blur || 0}px)`;
       ctx.drawImage(img, 0, 0);
       const blob = await canvasToBlob(canvas, 'image/png', 0.95);
       return { canvas, blob, filename: 'filtered-image.png' };
@@ -327,6 +440,96 @@ export const IMAGE_SPECS = {
       const palette = extractDominantPalette(data, Math.max(3, Math.min(12, Number(opts.colorsCount) || 6)));
       return { canvas, blob: null, filename: '', infoText: JSON.stringify(palette, null, 2) };
     }
+  },
+  'image-caption-banner-maker': {
+    accept: 'image/png,image/jpeg,image/webp',
+    allowedTypes: ['png', 'jpg', 'webp'],
+    fields: [
+      { name: 'topText', label: 'Top Banner Text', type: 'text', defaultValue: 'EVERYDAYKIT STUDIO' },
+      { name: 'bottomText', label: 'Bottom Caption Text', type: 'text', defaultValue: '100% Client-Side Image Processing' },
+      { name: 'barColor', label: 'Bar Fill Color', type: 'select', defaultValue: '#0F172A', options: [
+        { value: '#0F172A', label: 'Midnight Slate' },
+        { value: '#FFFFFF', label: 'Pure White' },
+        { value: '#4F46E5', label: 'Indigo Accent' },
+        { value: '#059669', label: 'Emerald Accent' }
+      ] },
+      { name: 'textColor', label: 'Text Color', type: 'select', defaultValue: '#FFFFFF', options: [
+        { value: '#FFFFFF', label: 'White' },
+        { value: '#0F172A', label: 'Dark Slate' },
+        { value: '#FACC15', label: 'Warm Gold' }
+      ] }
+    ],
+    run: async ({ img, opts }) => {
+      const topH = String(opts.topText || '').trim() ? 64 : 0;
+      const botH = String(opts.bottomText || '').trim() ? 64 : 0;
+      const canvas = document.createElement('canvas');
+      canvas.width = img.naturalWidth;
+      canvas.height = img.naturalHeight + topH + botH;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = opts.barColor || '#0F172A';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(img, 0, topH);
+      ctx.fillStyle = opts.textColor || '#FFFFFF';
+      const fontSize = Math.max(20, Math.min(44, Math.round(canvas.width / 22)));
+      ctx.font = `bold ${fontSize}px Inter, system-ui, sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      if (topH) ctx.fillText(String(opts.topText || '').trim(), canvas.width / 2, topH / 2);
+      if (botH) ctx.fillText(String(opts.bottomText || '').trim(), canvas.width / 2, topH + img.naturalHeight + botH / 2);
+      const blob = await canvasToBlob(canvas, 'image/png', 0.95);
+      return { canvas, blob, filename: 'captioned-banner.png' };
+    }
+  },
+  'image-collage-grid-maker': {
+    multiple: true,
+    maxFiles: 6,
+    accept: 'image/png,image/jpeg,image/webp',
+    allowedTypes: ['png', 'jpg', 'webp'],
+    fields: [
+      { name: 'cols', label: 'Grid Columns (1–3)', type: 'select', defaultValue: '2', options: [
+        { value: '2', label: '2 Columns (2×N Grid)' },
+        { value: '3', label: '3 Columns (3×N Grid)' },
+        { value: '1', label: '1 Column (Vertical Strip)' }
+      ] },
+      { name: 'cellSize', label: 'Cell Size (px)', type: 'number', defaultValue: '540' },
+      { name: 'gap', label: 'Grid Spacing (px)', type: 'number', defaultValue: '16' },
+      { name: 'bgColor', label: 'Background Color', type: 'select', defaultValue: '#FFFFFF', options: [
+        { value: '#FFFFFF', label: 'Crisp White' },
+        { value: '#0F172A', label: 'Dark Matte' },
+        { value: '#F1F5F9', label: 'Soft Gray' }
+      ] }
+    ],
+    run: async ({ imgs, opts }) => {
+      const list = Array.isArray(imgs) && imgs.length > 0 ? imgs : [];
+      if (list.length < 2) {
+        throw new Error('Upload at least 2 images to build a photo collage grid.');
+      }
+      const cols = Math.max(1, Math.min(3, Number(opts.cols) || 2));
+      const rows = Math.ceil(list.length / cols);
+      const cell = Math.max(200, Math.min(1200, Number(opts.cellSize) || 540));
+      const gap = Math.max(0, Math.min(64, Number(opts.gap) || 16));
+      const canvas = document.createElement('canvas');
+      canvas.width = cols * cell + (cols + 1) * gap;
+      canvas.height = rows * cell + (rows + 1) * gap;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = opts.bgColor || '#FFFFFF';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      list.forEach((im, idx) => {
+        const c = idx % cols;
+        const r = Math.floor(idx / cols);
+        const dx = gap + c * (cell + gap);
+        const dy = gap + r * (cell + gap);
+        const scale = Math.max(cell / im.naturalWidth, cell / im.naturalHeight);
+        const sw = cell / scale;
+        const sh = cell / scale;
+        const sx = (im.naturalWidth - sw) / 2;
+        const sy = (im.naturalHeight - sh) / 2;
+        ctx.drawImage(im, sx, sy, sw, sh, dx, dy, cell, cell);
+      });
+      const blob = await canvasToBlob(canvas, 'image/jpeg', 0.92);
+      return { canvas, blob, filename: `collage-${list.length}-photos.jpg` };
+    }
   }
 };
 
@@ -350,10 +553,11 @@ export function mountImageTool(toolId) {
   const registry = new ObjectUrlRegistry();
   const errorBanner = createErrorBanner();
   const dropHost = el('div');
+  const compareStatsHost = el('div', { class: 'stat-grid', hidden: true });
   const previewFrame = el('div', { class: 'media-preview-frame', hidden: true });
   const infoOut = el('pre', { class: 'code-output', hidden: true });
 
-  let currentItem = null;
+  let currentItems = [];
   let lastBlob = null;
   let lastName = 'image.png';
   let lastInfo = '';
@@ -388,14 +592,19 @@ export function mountImageTool(toolId) {
   }
 
   const dropzone = mountDropzone(dropHost, {
+    multiple: Boolean(spec.multiple),
     accept: spec.accept,
-    label: 'Drop image here or click to browse',
+    label: spec.multiple ? 'Drop 2 or more images here or click to browse' : 'Drop image here or click to browse',
     onFiles: async (fileList) => {
       setErrorBanner(errorBanner, '');
-      const v = await validateUploadedFiles(fileList, { maxFiles: 1, allowedTypes: spec.allowedTypes });
+      const v = await validateUploadedFiles(fileList, {
+        multiple: Boolean(spec.multiple),
+        maxFiles: spec.maxFiles || 1,
+        allowedTypes: spec.allowedTypes
+      });
       if (!v.ok) { setErrorBanner(errorBanner, v.error); return; }
-      currentItem = v.items[0];
-      dropzone.renderSelected([currentItem]);
+      currentItems = v.items;
+      dropzone.renderSelected(currentItems);
     }
   });
 
@@ -419,20 +628,38 @@ export function mountImageTool(toolId) {
 
   async function processImage() {
     setErrorBanner(errorBanner, '');
-    if (!currentItem && !spec.optionalUpload) {
+    const primaryItem = currentItems[0] || null;
+    if (!primaryItem && !spec.optionalUpload) {
       setErrorBanner(errorBanner, 'Upload an image file first.');
       return;
     }
     try {
       const opts = {};
       for (const [k, v] of Object.entries(controls)) opts[k] = v.def.type === 'checkbox' ? v.el.checked : v.el.value;
-      const img = currentItem ? await loadHtmlImageFromBytes(currentItem.bytes, currentItem.signature.mime) : null;
-      const res = await spec.run({ img, item: currentItem, opts });
+      const decodedImgs = [];
+      for (const it of currentItems) {
+        decodedImgs.push(await loadHtmlImageFromBytes(it.bytes, it.signature.mime));
+      }
+      const img = decodedImgs[0] || null;
+      const res = await spec.run({ img, imgs: decodedImgs, item: primaryItem, items: currentItems, opts });
       clearEl(previewFrame);
+      clearEl(compareStatsHost);
+      compareStatsHost.hidden = true;
       if (res.canvas) {
         res.canvas.className = 'media-preview-canvas';
         previewFrame.hidden = false;
         previewFrame.appendChild(res.canvas);
+      }
+      if (primaryItem && img && res.canvas && res.blob) {
+        const origTotal = currentItems.reduce((sum, it) => sum + (it.file?.size || 0), 0);
+        const deltaPct = origTotal > 0 ? Math.round(((origTotal - res.blob.size) / origTotal) * 100) : 0;
+        const deltaText = deltaPct >= 0 ? `-${deltaPct}% smaller` : `+${Math.abs(deltaPct)}% larger`;
+        compareStatsHost.hidden = false;
+        compareStatsHost.append(
+          el('div', { class: 'stat-card' }, [el('div', { class: 'stat-label', textContent: 'Original Input' }), el('div', { class: 'stat-value', textContent: `${img.naturalWidth}×${img.naturalHeight} · ${formatFileSize(origTotal)}` })]),
+          el('div', { class: 'stat-card' }, [el('div', { class: 'stat-label', textContent: 'Processed Output' }), el('div', { class: 'stat-value', textContent: `${res.canvas.width}×${res.canvas.height} · ${formatFileSize(res.blob.size)}` })]),
+          el('div', { class: 'stat-card' }, [el('div', { class: 'stat-label', textContent: 'Size Change' }), el('div', { class: 'stat-value', textContent: deltaText })])
+        );
       }
       if (res.infoText) {
         lastInfo = res.infoText;
@@ -467,11 +694,13 @@ export function mountImageTool(toolId) {
           class: 'btn btn-ghost',
           onClick: () => {
             registry.revokeAll();
-            currentItem = null;
+            currentItems = [];
             lastBlob = null;
             downloadBtn.disabled = true;
             copyInfoBtn.disabled = true;
             dropzone.clearInput();
+            clearEl(compareStatsHost);
+            compareStatsHost.hidden = true;
             clearEl(previewFrame);
             previewFrame.hidden = true;
             infoOut.hidden = true;
@@ -480,6 +709,7 @@ export function mountImageTool(toolId) {
         }, [icon('RotateCcw', { size: 15 }), 'Reset'])
       ]),
       errorBanner,
+      compareStatsHost,
       previewFrame,
       infoOut
     ])

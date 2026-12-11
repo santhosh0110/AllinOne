@@ -3,6 +3,7 @@ import { EXPANSION_TOOLS } from './expansion-catalog.js';
 import { DOCUMENT_TOOLS } from './document-catalog.js';
 import { EXPANSION_200_TOOLS } from './expansion-200-catalog.js';
 import { SPECIALIZED_104_TOOLS } from './specialized-104-catalog.js';
+import { ENHANCED_20_TOOLS } from './enhanced-tools-catalog.js';
 import { buildPlannedTools } from './planned-catalog.js';
 
 export { SECTORS, SUBCATEGORIES, NEW_EXPANSION_SUBCATEGORIES };
@@ -474,11 +475,19 @@ const ENRICHED_SPECIALIZED = SPECIALIZED_104_TOOLS.map((t) => {
   };
 });
 
-const usedIds = new Set([...V1_TOOLS, ...ENRICHED_EXPANSION, ...DOCUMENT_TOOLS, ...EXPANSION_200_TOOLS, ...ENRICHED_SPECIALIZED].map((t) => t.id));
-const usedSlugs = new Set([...V1_TOOLS, ...ENRICHED_EXPANSION, ...DOCUMENT_TOOLS, ...EXPANSION_200_TOOLS, ...ENRICHED_SPECIALIZED].map((t) => t.slug));
-const PLANNED_TOOLS = buildPlannedTools(usedIds, usedSlugs, 850);
+const ENRICHED_ENHANCED = ENHANCED_20_TOOLS.map((t) => {
+  const sector = sectorMap.get(t.sectorId);
+  return {
+    ...t,
+    categoryLabel: sector ? sector.name : t.categoryLabel
+  };
+});
 
-export const ALL_TOOLS = Object.freeze([...V1_TOOLS, ...ENRICHED_EXPANSION, ...DOCUMENT_TOOLS, ...EXPANSION_200_TOOLS, ...ENRICHED_SPECIALIZED, ...PLANNED_TOOLS]);
+const usedIds = new Set([...V1_TOOLS, ...ENRICHED_EXPANSION, ...DOCUMENT_TOOLS, ...EXPANSION_200_TOOLS, ...ENRICHED_SPECIALIZED, ...ENRICHED_ENHANCED].map((t) => t.id));
+const usedSlugs = new Set([...V1_TOOLS, ...ENRICHED_EXPANSION, ...DOCUMENT_TOOLS, ...EXPANSION_200_TOOLS, ...ENRICHED_SPECIALIZED, ...ENRICHED_ENHANCED].map((t) => t.slug));
+const PLANNED_TOOLS = buildPlannedTools(usedIds, usedSlugs, 830);
+
+export const ALL_TOOLS = Object.freeze([...V1_TOOLS, ...ENRICHED_EXPANSION, ...DOCUMENT_TOOLS, ...EXPANSION_200_TOOLS, ...ENRICHED_SPECIALIZED, ...ENRICHED_ENHANCED, ...PLANNED_TOOLS]);
 
 // Public directory exposes ONLY Completed & Tested functional tools
 export const PUBLIC_TOOLS = Object.freeze(

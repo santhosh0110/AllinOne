@@ -64,7 +64,8 @@ export const SECTION_DEFINITIONS = Object.freeze({
           'url-encoder-decoder',
           'timestamp-converter',
           'markdown-to-plain-stripper',
-          'json-formatter'
+          'json-formatter',
+          'env-json-config-converter'
         ]
       },
       {
@@ -87,21 +88,23 @@ export const SECTION_DEFINITIONS = Object.freeze({
 
   'document-tools': {
     id: 'document-tools',
-    badge: '22 Dynamic Document Generators',
+    badge: '28 Dynamic Document Generators',
     title: 'Dynamic Document Tools',
-    subtitle: 'Create GST invoices, bills, quotes, purchase orders, receipts, salary slips, resumes, SOPs, policies, certificates, and reports with live preview & PDF export.',
-    searchPlaceholder: 'Filter document tools (e.g. GST invoice, resume, SOP, policy, quotation)...',
+    subtitle: 'Create GST invoices, credit notes, rent receipts, NDAs, contracts, salary slips, resumes, SOPs, certificates & reports with stamps, QR, e-signature & multi-format ZIP export.',
+    searchPlaceholder: 'Filter document tools (e.g. GST invoice, credit note, rent receipt, NDA, resume)...',
     groups: [
       {
         id: 'billing-invoices',
         name: 'Invoices & Commercial Billing',
-        description: 'GST CGST/SGST vs. IGST invoices, retail bills, receipts, and itemized tax/discount workflows.',
+        description: 'GST CGST/SGST vs. IGST invoices, credit/debit notes, retail bills, receipts, and HRA rent receipts.',
         icon: 'FileSpreadsheet',
         toolIds: [
           'invoice-creator',
           'gst-invoice-generator',
+          'credit-note-generator',
           'bill-generator',
-          'receipt-generator'
+          'receipt-generator',
+          'rent-receipt-generator'
         ]
       },
       {
@@ -143,7 +146,11 @@ export const SECTION_DEFINITIONS = Object.freeze({
           'report-generator',
           'certificate-generator',
           'letter-generator',
-          'proposal-template-builder'
+          'proposal-template-builder',
+          'nda-agreement-generator',
+          'service-agreement-generator',
+          'project-status-report-generator',
+          'internship-certificate-generator'
         ]
       }
     ]
@@ -151,9 +158,9 @@ export const SECTION_DEFINITIONS = Object.freeze({
 
   'pdf-tools': {
     id: 'pdf-tools',
-    badge: '14 Client-Side PDF Utilities',
+    badge: '16 Client-Side PDF Utilities',
     title: 'PDF Tools Workspace',
-    subtitle: 'Merge, split, compress, rotate, reorder, watermark, number, inspect, protect, extract, and convert PDF documents 100% locally in your browser.',
+    subtitle: 'Merge, split, compress, rotate, reorder, watermark, sign & stamp, flatten, number, inspect, protect, extract, and convert PDF documents 100% locally.',
     searchPlaceholder: 'Filter PDF tools (e.g. merge, split, compress, watermark, rotate)...',
     groups: [
       {
@@ -178,9 +185,11 @@ export const SECTION_DEFINITIONS = Object.freeze({
         toolIds: [
           'compress-pdf',
           'watermark-pdf',
+          'sign-stamp-pdf',
           'page-numbers-pdf',
           'fill-pdf-forms',
-          'protect-pdf-metadata'
+          'protect-pdf-metadata',
+          'flatten-pdf-pages'
         ]
       },
       {
@@ -199,9 +208,9 @@ export const SECTION_DEFINITIONS = Object.freeze({
 
   'image-tools': {
     id: 'image-tools',
-    badge: '14 Browser Image & SVG Tools',
+    badge: '16 Browser Image & SVG Tools',
     title: 'Image Tools Studio',
-    subtitle: 'Resize, crop, compress, convert formats, remove solid backgrounds, inspect EXIF/dimensions, generate favicons, and sanitize SVGs locally.',
+    subtitle: 'Resize, crop, compress, caption banners, build photo collages, remove backgrounds, inspect EXIF, generate favicons, and sanitize SVGs locally.',
     searchPlaceholder: 'Filter image tools (e.g. resize, compress, crop, webp, favicon, svg)...',
     groups: [
       {
@@ -228,7 +237,9 @@ export const SECTION_DEFINITIONS = Object.freeze({
           'image-watermark-tool',
           'image-background-remover',
           'image-filters-studio',
-          'favicon-app-icon-generator'
+          'favicon-app-icon-generator',
+          'image-caption-banner-maker',
+          'image-collage-grid-maker'
         ]
       },
       {
@@ -331,6 +342,7 @@ export const SECTION_DEFINITIONS = Object.freeze({
         icon: 'CheckSquare',
         toolIds: [
           'todo-list',
+          'daily-focus-time-blocker',
           'eisenhower-matrix-sorter',
           'chore-rotation-generator',
           'family-chore-fairness-splitter',

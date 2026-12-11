@@ -2,9 +2,61 @@
  * Pure logic for Category 5: Developer Tools (Zero DOM dependencies).
  */
 
+function sortJsonDeep(val) {
+  if (Array.isArray(val)) return val.map(sortJsonDeep);
+  if (val && typeof val === 'object') {
+    const sorted = {};
+    for (const key of Object.keys(val).sort()) {
+      sorted[key] = sortJsonDeep(val[key]);
+    }
+    return sorted;
+  }
+  return val;
+}
+
+export function jsonStats(input) {
+  const raw = String(input || '').trim();
+  if (!raw) return null;
+  const parsed = JSON.parse(raw);
+  let keys = 0;
+  let maxDepth = 0;
+  function walk(node, depth) {
+    if (depth > maxDepth) maxDepth = depth;
+    if (Array.isArray(node)) {
+      for (const item of node) walk(item, depth + 1);
+    } else if (node && typeof node === 'object') {
+      const k = Object.keys(node);
+      keys += k.length;
+      for (const key of k) walk(node[key], depth + 1);
+    }
+  }
+  walk(parsed, 1);
+  return {
+    keys,
+    maxDepth,
+    bytes: new TextEncoder().encode(raw).length
+  };
+}
+
 export function processJson(input, mode = 'format', indent = 2) {
   const raw = String(input || '').trim();
   if (!raw) throw new Error('Enter JSON input to process.');
+  if (mode === 'unescape') {
+    let unescaped = raw;
+    if (raw.startsWith('"') && raw.endsWith('"')) {
+      unescaped = JSON.parse(raw);
+    } else {
+      unescaped = JSON.parse(`"${raw}"`);
+    }
+    if (typeof unescaped === 'string') {
+      try {
+        return JSON.stringify(JSON.parse(unescaped), null, indent);
+      } catch {
+        return unescaped;
+      }
+    }
+    return JSON.stringify(unescaped, null, indent);
+  }
   let parsed;
   try {
     parsed = JSON.parse(raw);
@@ -12,6 +64,8 @@ export function processJson(input, mode = 'format', indent = 2) {
     throw new Error(`Invalid JSON: ${err.message}`);
   }
   if (mode === 'minify') return JSON.stringify(parsed);
+  if (mode === 'sortKeys') return JSON.stringify(sortJsonDeep(parsed), null, indent);
+  if (mode === 'escape') return JSON.stringify(JSON.stringify(parsed));
   if (mode === 'validate') return { valid: true, formatted: JSON.stringify(parsed, null, indent) };
   return JSON.stringify(parsed, null, indent);
 }

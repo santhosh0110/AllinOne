@@ -27,7 +27,7 @@ import { sanitizeEventProps, trackEvent, getRecordedAnalyticsBuffer } from '../.
 import { buildUpiUri, isSafeExternalUrl } from '../../js/donations.js';
 import { verifyCloudflareAccessJwt } from '../../workers/owner-api.js';
 
-test('Registry v2.2: 40 sectors, 56 subcategories, 550 tested public tools, 1,400 total, 0 duplicates', () => {
+test('Registry v2.2: 40 sectors, 56 subcategories, 570 tested public tools, 1,400 total, 0 duplicates', () => {
   assert.equal(SECTORS.length, 40);
   assert.equal(SUBCATEGORIES.length, 56);
   assert.equal(NEW_EXPANSION_SUBCATEGORIES.length, 20);
@@ -35,13 +35,13 @@ test('Registry v2.2: 40 sectors, 56 subcategories, 550 tested public tools, 1,40
   assert.equal(EXPANSION_15_GROUPS.length, 15);
   assert.equal(EXPANSION_200_TOOLS.length, 200);
   assert.equal(DOCUMENT_TOOLS.length, 12);
-  assert.equal(PUBLIC_TOOLS.length, 550);
+  assert.equal(PUBLIC_TOOLS.length, 570);
   assert.equal(ALL_TOOLS.length, 1400);
 
   const stats = getRegistryStats(ALL_TOOLS);
   assert.equal(stats.total, 1400);
-  assert.equal(stats.completed, 550);
-  assert.equal(stats.pending, 850);
+  assert.equal(stats.completed, 570);
+  assert.equal(stats.pending, 830);
 
   for (const sector of SECTORS) {
     const sectorTools = PUBLIC_TOOLS.filter((t) => t.sectorId === sector.id);

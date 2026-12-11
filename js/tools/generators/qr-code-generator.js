@@ -23,10 +23,27 @@ export function initTool() {
 
   const typeSel = el('select', { id: 'qr-type', class: 'select' }, [
     el('option', { value: 'url', textContent: 'Website URL' }),
-    el('option', { value: 'text', textContent: 'Plain Text' }),
+    el('option', { value: 'upi', textContent: 'UPI Payment (upi://pay)' }),
+    el('option', { value: 'vcard', textContent: 'Contact vCard (.vcf)' }),
+    el('option', { value: 'wifi', textContent: 'Wi-Fi Network' }),
     el('option', { value: 'email', textContent: 'Email (mailto:)' }),
     el('option', { value: 'phone', textContent: 'Phone (tel:)' }),
-    el('option', { value: 'wifi', textContent: 'Wi-Fi Network' })
+    el('option', { value: 'sms', textContent: 'SMS Message' }),
+    el('option', { value: 'text', textContent: 'Plain Text' })
+  ]);
+
+  const ecSel = el('select', { id: 'qr-ec', class: 'select', 'aria-label': 'Error correction level' }, [
+    el('option', { value: 'M', selected: true, textContent: 'Error Correction: M (15%)' }),
+    el('option', { value: 'L', textContent: 'Error Correction: L (7%)' }),
+    el('option', { value: 'Q', textContent: 'Error Correction: Q (25%)' }),
+    el('option', { value: 'H', textContent: 'Error Correction: H (30% High)' })
+  ]);
+
+  const fgSel = el('select', { id: 'qr-fg', class: 'select', 'aria-label': 'QR foreground color' }, [
+    el('option', { value: '#0F172A', selected: true, textContent: 'Color: Midnight Slate' }),
+    el('option', { value: '#4F46E5', textContent: 'Color: Indigo' }),
+    el('option', { value: '#047857', textContent: 'Color: Emerald' }),
+    el('option', { value: '#991B1B', textContent: 'Color: Crimson' })
   ]);
 
   const fieldsHost = el('div', { class: 'tool-form-grid' });
@@ -87,6 +104,37 @@ export function initTool() {
           el('label', { class: 'checkbox-row' }, [inputs.hidden, el('span', { textContent: 'Hidden network' })])
         ])
       );
+    } else if (t === 'upi') {
+      inputs.vpa = el('input', { id: 'qr-vpa', type: 'text', class: 'input', placeholder: 'merchant@upi' });
+      inputs.payeeName = el('input', { id: 'qr-pn', type: 'text', class: 'input', placeholder: 'Store or Payee Name' });
+      inputs.amount = el('input', { id: 'qr-am', type: 'number', step: '0.01', class: 'input', placeholder: 'Optional fixed amount' });
+      inputs.note = el('input', { id: 'qr-tn', type: 'text', class: 'input', placeholder: 'Invoice # or payment note' });
+      fieldsHost.append(
+        el('div', { class: 'form-group' }, [el('label', { for: 'qr-vpa', class: 'form-label', textContent: 'UPI ID (VPA)' }), inputs.vpa]),
+        el('div', { class: 'form-group' }, [el('label', { for: 'qr-pn', class: 'form-label', textContent: 'Payee Name' }), inputs.payeeName]),
+        el('div', { class: 'form-group' }, [el('label', { for: 'qr-am', class: 'form-label', textContent: 'Amount (INR)' }), inputs.amount]),
+        el('div', { class: 'form-group' }, [el('label', { for: 'qr-tn', class: 'form-label', textContent: 'Payment Note' }), inputs.note])
+      );
+    } else if (t === 'vcard') {
+      inputs.fullName = el('input', { id: 'qr-fn', type: 'text', class: 'input', placeholder: 'Full Name' });
+      inputs.org = el('input', { id: 'qr-org', type: 'text', class: 'input', placeholder: 'Company / Role' });
+      inputs.phone = el('input', { id: 'qr-vtel', type: 'tel', class: 'input', placeholder: '+1 555 010 9988' });
+      inputs.email = el('input', { id: 'qr-vemail', type: 'email', class: 'input', placeholder: 'name@company.com' });
+      inputs.url = el('input', { id: 'qr-vurl', type: 'url', class: 'input', placeholder: 'https://company.com' });
+      fieldsHost.append(
+        el('div', { class: 'form-group' }, [el('label', { for: 'qr-fn', class: 'form-label', textContent: 'Full Name' }), inputs.fullName]),
+        el('div', { class: 'form-group' }, [el('label', { for: 'qr-org', class: 'form-label', textContent: 'Organization' }), inputs.org]),
+        el('div', { class: 'form-group' }, [el('label', { for: 'qr-vtel', class: 'form-label', textContent: 'Phone' }), inputs.phone]),
+        el('div', { class: 'form-group' }, [el('label', { for: 'qr-vemail', class: 'form-label', textContent: 'Email' }), inputs.email]),
+        el('div', { class: 'form-group col-span-full' }, [el('label', { for: 'qr-vurl', class: 'form-label', textContent: 'Website' }), inputs.url])
+      );
+    } else if (t === 'sms') {
+      inputs.phone = el('input', { id: 'qr-sphone', type: 'tel', class: 'input', placeholder: '+1 555 010 9988' });
+      inputs.message = el('input', { id: 'qr-smsg', type: 'text', class: 'input', placeholder: 'Pre-filled SMS message' });
+      fieldsHost.append(
+        el('div', { class: 'form-group' }, [el('label', { for: 'qr-sphone', class: 'form-label', textContent: 'Phone Number' }), inputs.phone]),
+        el('div', { class: 'form-group' }, [el('label', { for: 'qr-smsg', class: 'form-label', textContent: 'Message' }), inputs.message])
+      );
     }
   }
 
@@ -108,12 +156,32 @@ export function initTool() {
         fields.password = inputs.password.value;
         fields.encryption = inputs.encryption.value;
         fields.hidden = inputs.hidden.checked;
+      } else if (t === 'upi') {
+        fields.vpa = inputs.vpa.value;
+        fields.payeeName = inputs.payeeName.value;
+        fields.amount = inputs.amount.value;
+        fields.note = inputs.note.value;
+      } else if (t === 'vcard') {
+        fields.fullName = inputs.fullName.value;
+        fields.org = inputs.org.value;
+        fields.phone = inputs.phone.value;
+        fields.email = inputs.email.value;
+        fields.url = inputs.url.value;
+      } else if (t === 'sms') {
+        fields.phone = inputs.phone.value;
+        fields.message = inputs.message.value;
       }
 
       const payload = buildQrPayload(t, fields);
       currentPayload = payload;
-      currentPngDataUrl = await QRCode.toDataURL(payload, { width: 260, margin: 2 });
-      currentSvgString = await QRCode.toString(payload, { type: 'svg', margin: 2 });
+      const qrOpts = {
+        width: 260,
+        margin: 2,
+        errorCorrectionLevel: ecSel.value || 'M',
+        color: { dark: fgSel.value || '#0F172A', light: '#FFFFFF' }
+      };
+      currentPngDataUrl = await QRCode.toDataURL(payload, qrOpts);
+      currentSvgString = await QRCode.toString(payload, { type: 'svg', margin: 2, errorCorrectionLevel: ecSel.value || 'M', color: qrOpts.color });
 
       clearEl(previewBox);
       previewBox.appendChild(
@@ -136,9 +204,19 @@ export function initTool() {
 
   root.appendChild(
     el('div', { class: 'tool-panel' }, [
-      el('div', { class: 'form-group' }, [
-        el('label', { for: 'qr-type', class: 'form-label', textContent: 'QR Content Type' }),
-        typeSel
+      el('div', { class: 'tool-form-grid' }, [
+        el('div', { class: 'form-group' }, [
+          el('label', { for: 'qr-type', class: 'form-label', textContent: 'QR Content Type' }),
+          typeSel
+        ]),
+        el('div', { class: 'form-group' }, [
+          el('label', { for: 'qr-ec', class: 'form-label', textContent: 'Error Correction' }),
+          ecSel
+        ]),
+        el('div', { class: 'form-group' }, [
+          el('label', { for: 'qr-fg', class: 'form-label', textContent: 'QR Color Style' }),
+          fgSel
+        ])
       ]),
       fieldsHost,
       errorBanner,

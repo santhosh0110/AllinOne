@@ -1,4 +1,4 @@
-import { processJson } from '../../logic/developer.js';
+import { processJson, jsonStats } from '../../logic/developer.js';
 import { mountToolShell, createErrorBanner, setErrorBanner } from '../../components/tool-shell.js';
 import { copyText, downloadText } from '../../utils/clipboard.js';
 import { el, clearEl } from '../../utils/dom.js';
@@ -37,13 +37,28 @@ export function initTool() {
     statusBanner.hidden = true;
     try {
       const res = processJson(inputArea.value, mode, 2);
+      const statsText = (() => {
+        try {
+          const st = jsonStats(typeof res === 'string' && !res.startsWith('"') ? res : inputArea.value);
+          return st ? ` (${st.keys} keys · depth ${st.maxDepth} · ${st.bytes} B)` : '';
+        } catch {
+          return '';
+        }
+      })();
       if (mode === 'validate') {
         outputArea.value = res.formatted;
-        statusBanner.textContent = 'Valid JSON!';
+        statusBanner.textContent = `Valid JSON!${statsText}`;
         statusBanner.hidden = false;
       } else {
         outputArea.value = res;
-        statusBanner.textContent = mode === 'minify' ? 'JSON minified successfully.' : 'JSON formatted successfully.';
+        const labels = {
+          minify: 'JSON minified',
+          sortKeys: 'JSON keys sorted A–Z',
+          escape: 'JSON escaped to string',
+          unescape: 'Escaped JSON unescaped',
+          format: 'JSON formatted'
+        };
+        statusBanner.textContent = `${labels[mode] || 'JSON processed'}${statsText}.`;
         statusBanner.hidden = false;
       }
     } catch (err) {
@@ -62,7 +77,10 @@ export function initTool() {
       statusBanner,
       el('div', { class: 'tool-action-bar' }, [
         el('button', { type: 'button', class: 'btn btn-primary', onClick: () => run('format') }, 'Format JSON'),
+        el('button', { type: 'button', class: 'btn btn-secondary', onClick: () => run('sortKeys') }, 'Sort Keys A–Z'),
         el('button', { type: 'button', class: 'btn btn-secondary', onClick: () => run('minify') }, 'Minify'),
+        el('button', { type: 'button', class: 'btn btn-secondary', onClick: () => run('escape') }, 'Escape'),
+        el('button', { type: 'button', class: 'btn btn-secondary', onClick: () => run('unescape') }, 'Unescape'),
         el('button', { type: 'button', class: 'btn btn-secondary', onClick: () => run('validate') }, 'Validate'),
         el('button', {
           type: 'button',

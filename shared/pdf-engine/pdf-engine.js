@@ -166,31 +166,58 @@ export async function extractPdfPages(bytes, rangeExpr) {
   return verifyAndSavePdf(outDoc, { useObjectStreams: true });
 }
 
-export async function addPdfWatermark(bytes, { text = 'CONFIDENTIAL', opacity = 0.22, fontSize = 42 } = {}) {
+export async function addPdfWatermark(bytes, {
+  text = 'CONFIDENTIAL',
+  opacity = 0.22,
+  fontSize = 42,
+  position = 'diagonal',
+  colorPreset = 'slate'
+} = {}) {
   const label = String(text || '').trim();
   if (!label) throw new Error('Watermark text cannot be empty.');
   const doc = await loadPdfSafely(bytes);
   const font = await doc.embedFont(StandardFonts.HelveticaBold);
   const op = Math.max(0.05, Math.min(0.9, Number(opacity) || 0.22));
   const sz = Math.max(12, Math.min(120, Number(fontSize) || 42));
+  const palette = {
+    slate: rgb(0.42, 0.46, 0.54),
+    indigo: rgb(0.31, 0.27, 0.9),
+    crimson: rgb(0.82, 0.16, 0.24),
+    emerald: rgb(0.05, 0.58, 0.42)
+  };
+  const ink = palette[colorPreset] || palette.slate;
 
   for (const page of doc.getPages()) {
     const { width, height } = page.getSize();
     const textWidth = font.widthOfTextAtSize(label, sz);
-    page.drawText(label, {
-      x: Math.max(24, (width - textWidth * 0.7) / 2),
-      y: height * 0.38,
-      size: sz,
-      font,
-      color: rgb(0.45, 0.45, 0.55),
-      opacity: op,
-      rotate: degrees(38)
-    });
+    const centeredX = Math.max(20, (width - textWidth) / 2);
+    if (position === 'top') {
+      page.drawText(label, { x: centeredX, y: Math.max(24, height - 48), size: sz, font, color: ink, opacity: op });
+    } else if (position === 'bottom') {
+      page.drawText(label, { x: centeredX, y: 28, size: sz, font, color: ink, opacity: op });
+    } else if (position === 'center') {
+      page.drawText(label, { x: centeredX, y: height * 0.48, size: sz, font, color: ink, opacity: op });
+    } else {
+      page.drawText(label, {
+        x: Math.max(24, (width - textWidth * 0.72) / 2),
+        y: height * 0.38,
+        size: sz,
+        font,
+        color: ink,
+        opacity: op,
+        rotate: degrees(38)
+      });
+    }
   }
   return verifyAndSavePdf(doc, { useObjectStreams: true });
 }
 
-export async function addPdfPageNumbers(bytes, { template = 'Page {n} of {total}', startNumber = 1, fontSize = 10 } = {}) {
+export async function addPdfPageNumbers(bytes, {
+  template = 'Page {n} of {total}',
+  startNumber = 1,
+  fontSize = 10,
+  position = 'bottom-center'
+} = {}) {
   const doc = await loadPdfSafely(bytes);
   const font = await doc.embedFont(StandardFonts.Helvetica);
   const total = doc.getPageCount();
@@ -198,19 +225,86 @@ export async function addPdfPageNumbers(bytes, { template = 'Page {n} of {total}
   const sz = Math.max(8, Math.min(24, Number(fontSize) || 10));
 
   doc.getPages().forEach((page, idx) => {
-    const { width } = page.getSize();
+    const { width, height } = page.getSize();
     const label = String(template || 'Page {n} of {total}')
       .replaceAll('{n}', String(start + idx))
       .replaceAll('{total}', String(start + total - 1));
     const w = font.widthOfTextAtSize(label, sz);
+    let x = Math.max(16, (width - w) / 2);
+    let y = 22;
+    if (position === 'bottom-right') x = Math.max(16, width - w - 24);
+    else if (position === 'bottom-left') x = 24;
+    else if (position === 'top-center') y = Math.max(24, height - 26);
+    else if (position === 'top-right') {
+      x = Math.max(16, width - w - 24);
+      y = Math.max(24, height - 26);
+    }
     page.drawText(label, {
-      x: Math.max(16, (width - w) / 2),
-      y: 22,
+      x,
+      y,
       size: sz,
       font,
       color: rgb(0.2, 0.22, 0.28)
     });
   });
+  return verifyAndSavePdf(doc, { useObjectStreams: true });
+}
+
+export async function signAndStampPdf(bytes, {
+  stampText = 'APPROVED',
+  signatoryName = '',
+  dateText = '',
+  pageRange = 'last',
+  corner = 'bottom-right',
+  colorPreset = 'indigo'
+} = {}) {
+  const doc = await loadPdfSafely(bytes);
+  const total = doc.getPageCount();
+  const bold = await doc.embedFont(StandardFonts.HelveticaBold);
+  const regular = await doc.embedFont(StandardFonts.Helvetica);
+  const palette = {
+    indigo: rgb(0.31, 0.27, 0.9),
+    emerald: rgb(0.05, 0.58, 0.42),
+    crimson: rgb(0.8, 0.16, 0.24),
+    slate: rgb(0.22, 0.25, 0.32)
+  };
+  const ink = palette[colorPreset] || palette.indigo;
+
+  const normalized = String(pageRange || 'last').trim().toLowerCase();
+  const indices = normalized === 'last'
+    ? [total - 1]
+    : parsePageRange(normalized, total);
+
+  const label = String(stampText || 'APPROVED').trim().slice(0, 28) || 'APPROVED';
+  const sig = String(signatoryName || '').trim().slice(0, 40);
+  const dt = String(dateText || '').trim().slice(0, 24);
+
+  for (const idx of indices) {
+    const page = doc.getPage(idx);
+    const { width, height } = page.getSize();
+    const boxW = Math.max(150, Math.min(230, Math.max(bold.widthOfTextAtSize(label, 11), regular.widthOfTextAtSize(sig, 9.5)) + 28));
+    const boxH = sig || dt ? 56 : 32;
+    const x = corner.includes('left') ? 28 : Math.max(24, width - boxW - 28);
+    const y = corner.includes('top') ? Math.max(28, height - boxH - 28) : 28;
+
+    page.drawRectangle({
+      x,
+      y,
+      width: boxW,
+      height: boxH,
+      borderWidth: 1.5,
+      borderColor: ink,
+      color: rgb(0.98, 0.99, 1),
+      opacity: 0.92
+    });
+    page.drawText(label, { x: x + 10, y: y + boxH - 16, size: 11, font: bold, color: ink });
+    if (sig) {
+      page.drawText(`Signed: ${sig}`, { x: x + 10, y: y + 19, size: 8.5, font: regular, color: rgb(0.15, 0.18, 0.24) });
+    }
+    if (dt) {
+      page.drawText(dt, { x: x + 10, y: y + 7, size: 7.5, font: regular, color: rgb(0.38, 0.42, 0.5) });
+    }
+  }
   return verifyAndSavePdf(doc, { useObjectStreams: true });
 }
 
@@ -375,4 +469,22 @@ export async function renderPdfPagesToImages(bytes, { workerSrcUrl = '', scale =
     outputs.push({ name: `page-${String(i).padStart(3, '0')}.${ext}`, blob });
   }
   return outputs;
+}
+
+export async function flattenPdfWithRenderer(bytes, { workerSrcUrl = '', scale = 1.5 } = {}) {
+  const rendered = await renderPdfPagesToImages(bytes, {
+    workerSrcUrl,
+    scale: Math.max(1, Math.min(2.5, Number(scale) || 1.5)),
+    mimeType: 'image/jpeg',
+    quality: 0.9
+  });
+  const items = [];
+  for (const part of rendered) {
+    items.push({
+      bytes: new Uint8Array(await part.blob.arrayBuffer()),
+      type: 'jpg',
+      mime: 'image/jpeg'
+    });
+  }
+  return imagesToPdf(items, { pageSize: 'fit' });
 }

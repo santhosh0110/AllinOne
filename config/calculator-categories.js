@@ -24,6 +24,7 @@ export const CALCULATOR_CATEGORIES = Object.freeze([
       'budget-50-30-20-calculator',
       'credit-card-payoff-calculator',
       'sip-step-up-calculator',
+      'compound-stepup-wealth-planner',
       'currency-exchange-fee-calculator'
     ]
   },
@@ -380,6 +381,7 @@ export const CALCULATOR_CATEGORIES = Object.freeze([
     toolIds: [
       'decision-matrix-scorer',
       'sla-uptime-calculator',
+      'ab-test-significance-calculator',
       'project-buffer-estimator',
       'team-capacity-planner',
       'focus-ratio-analyzer',

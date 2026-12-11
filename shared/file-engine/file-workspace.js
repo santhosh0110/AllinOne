@@ -52,6 +52,7 @@ export function mountFileWorkspace(toolId, config) {
 
   const errorBanner = createErrorBanner();
   const dropHost = el('div');
+  const filePreviewHost = el('div', { class: 'tool-preview-strip', hidden: true });
   const controls = {};
   const formGrid = el('div', { class: 'tool-form-grid' });
 
@@ -125,6 +126,9 @@ export function mountFileWorkspace(toolId, config) {
           }
           uploadedItems = res.items;
           dropzone.renderSelected(uploadedItems);
+          if (typeof config.onFilesSelected === 'function') {
+            config.onFilesSelected({ items: uploadedItems, previewHost: filePreviewHost });
+          }
           // Populate text textarea automatically if single text file dropped
           if (config.autoFillTextField && uploadedItems.length === 1 && uploadedItems[0].signature.isText) {
             const textCtrl = controls[config.autoFillTextField]?.el;
@@ -280,7 +284,11 @@ export function mountFileWorkspace(toolId, config) {
       lastPreviewText = '';
       downloadBtn.disabled = true;
       copyBtn.disabled = true;
-      if (dropzone) dropzone.clearInput();
+      if (dropzone) {
+        dropzone.clearInput();
+        clearEl(filePreviewHost);
+        filePreviewHost.hidden = true;
+      }
       for (const entry of Object.values(controls)) {
         if (entry.def.type === 'checkbox') entry.el.checked = Boolean(entry.def.defaultValue);
         else entry.el.value = entry.def.defaultValue ?? '';
@@ -294,6 +302,7 @@ export function mountFileWorkspace(toolId, config) {
   root.appendChild(
     el('div', { class: 'tool-panel' }, [
       dropHost,
+      filePreviewHost,
       formGrid.children.length > 0 ? formGrid : null,
       el('div', { class: 'tool-action-bar' }, [processBtn, downloadBtn, copyBtn, resetBtn]),
       errorBanner,

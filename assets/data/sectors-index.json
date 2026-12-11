@@ -1,11 +1,11 @@
 {
   "stats": {
     "total": 1400,
-    "completed": 550,
+    "completed": 570,
     "inDevelopment": 0,
-    "planned": 850,
-    "pending": 850,
-    "completionPercent": 39.3,
+    "planned": 830,
+    "pending": 830,
+    "completionPercent": 40.7,
     "sectorsCount": 40,
     "subcategoriesCount": 56,
     "expansionSubcategoriesCount": 20
@@ -46,8 +46,8 @@
           "name": "Core Finance",
           "icon": "Wallet",
           "isExpansion": false,
-          "publicCount": 5,
-          "totalCount": 26
+          "publicCount": 6,
+          "totalCount": 27
         }
       ]
     },
@@ -106,8 +106,8 @@
       "description": "JSON formatter, Base64, URL encoding, timestamps, and Regex.",
       "icon": "Braces",
       "group": "Core",
-      "publicCount": 20,
-      "totalCount": 41,
+      "publicCount": 22,
+      "totalCount": 43,
       "subcategories": [
         {
           "id": "core-developer",
@@ -124,8 +124,8 @@
           "name": "Developer & Data",
           "icon": "Code2",
           "isExpansion": false,
-          "publicCount": 15,
-          "totalCount": 15
+          "publicCount": 19,
+          "totalCount": 19
         }
       ]
     },
@@ -135,8 +135,8 @@
       "description": "Fuel cost, distance, weight, temperature, and length converters.",
       "icon": "Scale",
       "group": "Core",
-      "publicCount": 19,
-      "totalCount": 40,
+      "publicCount": 20,
+      "totalCount": 41,
       "subcategories": [
         {
           "id": "core-conversion",
@@ -153,8 +153,8 @@
           "name": "File Conversion",
           "icon": "ArrowLeftRight",
           "isExpansion": false,
-          "publicCount": 14,
-          "totalCount": 14
+          "publicCount": 15,
+          "totalCount": 15
         }
       ]
     },
@@ -164,8 +164,8 @@
       "description": "To-do list, Pomodoro timer, stopwatch, countdown, and notes.",
       "icon": "CheckSquare",
       "group": "Core",
-      "publicCount": 5,
-      "totalCount": 26,
+      "publicCount": 6,
+      "totalCount": 27,
       "subcategories": [
         {
           "id": "core-productivity",
@@ -173,8 +173,8 @@
           "name": "Core Productivity",
           "icon": "CheckSquare",
           "isExpansion": false,
-          "publicCount": 5,
-          "totalCount": 26
+          "publicCount": 6,
+          "totalCount": 27
         }
       ]
     },
@@ -264,8 +264,8 @@
       "description": "Emergency fund, debt payoff, FIRE, inflation, net worth, and 50/30/20 budgets.",
       "icon": "PiggyBank",
       "group": "Everyday Life",
-      "publicCount": 10,
-      "totalCount": 31,
+      "publicCount": 11,
+      "totalCount": 32,
       "subcategories": [
         {
           "id": "personal-finance",
@@ -284,8 +284,8 @@
       "description": "Meeting cost, timesheets, SLA uptime, PERT estimates, and timezones.",
       "icon": "Briefcase",
       "group": "Everyday Life",
-      "publicCount": 24,
-      "totalCount": 45,
+      "publicCount": 25,
+      "totalCount": 46,
       "subcategories": [
         {
           "id": "office-productivity",
@@ -313,8 +313,8 @@
       "description": "GPA/CGPA, target grades, attendance, study schedules, and citations.",
       "icon": "GraduationCap",
       "group": "Everyday Life",
-      "publicCount": 22,
-      "totalCount": 43,
+      "publicCount": 23,
+      "totalCount": 44,
       "subcategories": [
         {
           "id": "education",
@@ -480,8 +480,8 @@
           "name": "Documentation & Writing",
           "icon": "FileText",
           "isExpansion": false,
-          "publicCount": 15,
-          "totalCount": 15
+          "publicCount": 17,
+          "totalCount": 17
         },
         {
           "id": "email-communication",
@@ -500,8 +500,8 @@
       "description": "Download time, storage units, PPI, colors, CIDR, chmod, cron, and CSV.",
       "icon": "Cpu",
       "group": "Everyday Life",
-      "publicCount": 22,
-      "totalCount": 43,
+      "publicCount": 23,
+      "totalCount": 44,
       "subcategories": [
         {
           "id": "digital-technology",
@@ -529,8 +529,8 @@
       "description": "SHA-256, Diceware passphrases, JWT decode, SRI, HMAC, PII redaction, CSP.",
       "icon": "ShieldCheck",
       "group": "Everyday Life",
-      "publicCount": 10,
-      "totalCount": 31,
+      "publicCount": 11,
+      "totalCount": 32,
       "subcategories": [
         {
           "id": "security-privacy",
@@ -569,8 +569,8 @@
       "description": "Margins, break-even, EAN-13, reorder point, invoices, LTV/CAC, and till.",
       "icon": "Store",
       "group": "Everyday Life",
-      "publicCount": 50,
-      "totalCount": 71,
+      "publicCount": 53,
+      "totalCount": 74,
       "subcategories": [
         {
           "id": "small-business-retail",
@@ -587,8 +587,8 @@
           "name": "Document & Business Generators",
           "icon": "FileSpreadsheet",
           "isExpansion": false,
-          "publicCount": 12,
-          "totalCount": 12
+          "publicCount": 13,
+          "totalCount": 13
         },
         {
           "id": "pdf-tools",
@@ -596,8 +596,8 @@
           "name": "PDF Tools",
           "icon": "FileSpreadsheet",
           "isExpansion": false,
-          "publicCount": 14,
-          "totalCount": 14
+          "publicCount": 16,
+          "totalCount": 16
         },
         {
           "id": "business-documentation",
@@ -656,8 +656,8 @@
       "description": "Property valuation, stamp duty, cap rate, and HOA calculators.",
       "icon": "Building2",
       "group": "Specialized",
-      "publicCount": 12,
-      "totalCount": 43,
+      "publicCount": 13,
+      "totalCount": 44,
       "subcategories": [
         {
           "id": "real-estate-analytics",
@@ -665,8 +665,8 @@
           "name": "Property & Mortgage",
           "icon": "Building2",
           "isExpansion": false,
-          "publicCount": 12,
-          "totalCount": 43
+          "publicCount": 13,
+          "totalCount": 44
         }
       ]
     },
@@ -676,8 +676,8 @@
       "description": "Contract date calculators, statutory notice timers, and compliance helpers.",
       "icon": "Scale",
       "group": "Specialized",
-      "publicCount": 10,
-      "totalCount": 41,
+      "publicCount": 11,
+      "totalCount": 42,
       "subcategories": [
         {
           "id": "legal-timers",
@@ -685,8 +685,8 @@
           "name": "Legal & Compliance",
           "icon": "Scale",
           "isExpansion": false,
-          "publicCount": 10,
-          "totalCount": 41
+          "publicCount": 11,
+          "totalCount": 42
         }
       ]
     },
@@ -696,8 +696,8 @@
       "description": "ROAS, CTR, SERP snippet preview, UTM governance, and funnel calculators.",
       "icon": "TrendingUp",
       "group": "Specialized",
-      "publicCount": 14,
-      "totalCount": 45,
+      "publicCount": 15,
+      "totalCount": 46,
       "subcategories": [
         {
           "id": "web-internet",
@@ -705,8 +705,8 @@
           "name": "Web & Internet",
           "icon": "Globe",
           "isExpansion": false,
-          "publicCount": 14,
-          "totalCount": 45
+          "publicCount": 15,
+          "totalCount": 46
         },
         {
           "id": "marketing-metrics",
@@ -745,8 +745,8 @@
       "description": "Typography scales, grid calculators, contrast palettes, and SVG helpers.",
       "icon": "Palette",
       "group": "Specialized",
-      "publicCount": 26,
-      "totalCount": 57,
+      "publicCount": 29,
+      "totalCount": 60,
       "subcategories": [
         {
           "id": "image-tools",
@@ -754,8 +754,8 @@
           "name": "Image Tools",
           "icon": "Image",
           "isExpansion": false,
-          "publicCount": 14,
-          "totalCount": 45
+          "publicCount": 16,
+          "totalCount": 47
         },
         {
           "id": "design-branding",
@@ -772,8 +772,8 @@
           "name": "Design & Typography",
           "icon": "Palette",
           "isExpansion": false,
-          "publicCount": 0,
-          "totalCount": 0
+          "publicCount": 1,
+          "totalCount": 1
         }
       ]
     },
@@ -812,8 +812,8 @@
       "description": "Sample size, A/B significance, standard deviation, and percentile solvers.",
       "icon": "BarChart3",
       "group": "Specialized",
-      "publicCount": 12,
-      "totalCount": 43,
+      "publicCount": 13,
+      "totalCount": 44,
       "subcategories": [
         {
           "id": "forms-collection",
@@ -830,8 +830,8 @@
           "name": "Statistics & Testing",
           "icon": "BarChart3",
           "isExpansion": false,
-          "publicCount": 0,
-          "totalCount": 0
+          "publicCount": 1,
+          "totalCount": 1
         }
       ]
     },
@@ -862,7 +862,7 @@
       "icon": "UserCheck",
       "group": "Specialized",
       "publicCount": 10,
-      "totalCount": 41,
+      "totalCount": 25,
       "subcategories": [
         {
           "id": "people-operations",
@@ -871,7 +871,7 @@
           "icon": "UserCheck",
           "isExpansion": false,
           "publicCount": 10,
-          "totalCount": 41
+          "totalCount": 25
         }
       ]
     },
@@ -882,7 +882,7 @@
       "icon": "Truck",
       "group": "Specialized",
       "publicCount": 10,
-      "totalCount": 14,
+      "totalCount": 10,
       "subcategories": [
         {
           "id": "freight-routing",
@@ -891,7 +891,7 @@
           "icon": "Truck",
           "isExpansion": false,
           "publicCount": 10,
-          "totalCount": 14
+          "totalCount": 10
         }
       ]
     },
@@ -901,8 +901,8 @@
       "description": "Retainer pricing, scope buffer, billable utilization, and tax reserve.",
       "icon": "Laptop",
       "group": "Specialized",
-      "publicCount": 10,
-      "totalCount": 10,
+      "publicCount": 11,
+      "totalCount": 11,
       "subcategories": [
         {
           "id": "consulting-billing",
@@ -910,8 +910,8 @@
           "name": "Consulting & Billing",
           "icon": "Laptop",
           "isExpansion": false,
-          "publicCount": 10,
-          "totalCount": 10
+          "publicCount": 11,
+          "totalCount": 11
         }
       ]
     },

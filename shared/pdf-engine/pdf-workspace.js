@@ -1,4 +1,5 @@
 import { resolvePath } from '../../js/router.js';
+import { el, clearEl } from '../../js/utils/dom.js';
 import JSZip from '../../assets/vendor/jszip.esm.js';
 import { mountFileWorkspace } from '../file-engine/file-workspace.js';
 import { formatFileSize } from '../file-engine/file-engine.js';
@@ -16,12 +17,79 @@ import {
   inspectAndScrubPdf,
   cropPdfPages,
   imagesToPdf,
+  signAndStampPdf,
+  flattenPdfWithRenderer,
   extractPdfTextWithPdfJs,
-  renderPdfPagesToImages
+  renderPdfPagesToImages,
+  loadPdfSafely
 } from './pdf-engine.js';
 
 function toPdfBlob(bytes) {
   return new Blob([bytes], { type: 'application/pdf' });
+}
+
+async function previewUploadedPdfs({ items, previewHost }) {
+  if (!previewHost || !Array.isArray(items) || items.length === 0) return;
+  const pdfItems = items.filter((it) => it.signature?.detectedType === 'pdf');
+  if (pdfItems.length === 0) return;
+  clearEl(previewHost);
+  previewHost.hidden = false;
+
+  const summaryWrap = el('div', { class: 'pdf-thumb-grid' });
+  let totalPages = 0;
+  for (const item of pdfItems.slice(0, 6)) {
+    try {
+      const doc = await loadPdfSafely(item.bytes);
+      totalPages += doc.getPageCount();
+      summaryWrap.appendChild(
+        el('div', { class: 'pdf-thumb-badge-card' }, [
+          el('strong', { textContent: item.file.name }),
+          el('span', { textContent: `${doc.getPageCount()} page${doc.getPageCount() > 1 ? 's' : ''} · ${formatFileSize(item.file.size)}` })
+        ])
+      );
+    } catch {
+      summaryWrap.appendChild(
+        el('div', { class: 'pdf-thumb-badge-card' }, [
+          el('strong', { textContent: item.file.name }),
+          el('span', { textContent: `Encrypted / Custom PDF · ${formatFileSize(item.file.size)}` })
+        ])
+      );
+    }
+  }
+  const heading = el('div', {
+    class: 'form-hint',
+    textContent: `Loaded ${pdfItems.length} PDF${pdfItems.length > 1 ? 's' : ''}${totalPages ? ` (${totalPages} pages total)` : ''}`
+  });
+  previewHost.append(heading, summaryWrap);
+
+  // Best-effort lightweight thumbnail preview of first 4 pages of primary PDF
+  try {
+    const workerUrl = resolvePath('assets/vendor/pdf.worker.min.mjs');
+    const pdfjs = await import('../../assets/vendor/pdfjs.esm.js');
+    if (workerUrl && pdfjs.GlobalWorkerOptions) {
+      pdfjs.GlobalWorkerOptions.workerSrc = workerUrl;
+    }
+    const pdf = await pdfjs.getDocument({ data: pdfItems[0].bytes, useWorkerFetch: false }).promise;
+    const count = Math.min(4, pdf.numPages);
+    const thumbRow = el('div', { class: 'pdf-page-thumb-row' });
+    for (let p = 1; p <= count; p++) {
+      const page = await pdf.getPage(p);
+      const viewport = page.getViewport({ scale: 0.28 });
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.max(60, Math.floor(viewport.width));
+      canvas.height = Math.max(80, Math.floor(viewport.height));
+      await page.render({ canvasContext: canvas.getContext('2d'), viewport }).promise;
+      thumbRow.appendChild(
+        el('div', { class: 'pdf-page-thumb-item' }, [
+          canvas,
+          el('span', { textContent: `Page ${p}` })
+        ])
+      );
+    }
+    previewHost.appendChild(thumbRow);
+  } catch {
+    // Graceful skip if encrypted or offline worker unavailable
+  }
 }
 
 export const PDF_TOOL_SPECS = {
@@ -32,10 +100,15 @@ export const PDF_TOOL_SPECS = {
     requireUpload: true,
     outputExt: 'pdf',
     processLabel: 'Merge PDFs',
-    fields: [],
-    steps: ['Drop 2 or more non-encrypted PDF files in desired order.', 'Click Merge PDFs to combine locally.', 'Download the merged PDF.'],
-    execute: async ({ items }) => {
-      const res = await mergePdfs(items.map((i) => i.bytes));
+    fields: [
+      { name: 'addNumbers', label: 'Stamp "Page X of Y" footer automatically after merging', type: 'checkbox', defaultValue: false }
+    ],
+    steps: ['Drop 2 or more non-encrypted PDF files in desired order.', 'Optionally enable automatic Page X of Y numbering.', 'Click Merge PDFs and download the combined document.'],
+    execute: async ({ items, options }) => {
+      let res = await mergePdfs(items.map((i) => i.bytes));
+      if (options.addNumbers) {
+        res = await addPdfPageNumbers(res.bytes, { template: 'Page {n} of {total}', startNumber: 1 });
+      }
       return {
         blob: toPdfBlob(res.bytes),
         filename: 'merged-document.pdf',
@@ -179,6 +252,18 @@ export const PDF_TOOL_SPECS = {
     processLabel: 'Add Watermark',
     fields: [
       { name: 'text', label: 'Watermark Text', type: 'text', defaultValue: 'CONFIDENTIAL' },
+      { name: 'position', label: 'Placement', type: 'select', defaultValue: 'diagonal', options: [
+        { value: 'diagonal', label: 'Diagonal Center' },
+        { value: 'center', label: 'Horizontal Center' },
+        { value: 'top', label: 'Top Header Band' },
+        { value: 'bottom', label: 'Bottom Footer Band' }
+      ] },
+      { name: 'colorPreset', label: 'Ink Color', type: 'select', defaultValue: 'slate', options: [
+        { value: 'slate', label: 'Slate Gray' },
+        { value: 'indigo', label: 'Indigo Accent' },
+        { value: 'crimson', label: 'Crimson Red' },
+        { value: 'emerald', label: 'Emerald Green' }
+      ] },
       { name: 'opacity', label: 'Opacity (0.05 – 0.9)', type: 'text', defaultValue: '0.22' },
       { name: 'fontSize', label: 'Font Size (pt)', type: 'text', defaultValue: '42' }
     ],
@@ -202,7 +287,14 @@ export const PDF_TOOL_SPECS = {
     processLabel: 'Add Page Numbers',
     fields: [
       { name: 'template', label: 'Number Format ({n} & {total})', type: 'text', defaultValue: 'Page {n} of {total}' },
-      { name: 'startNumber', label: 'Start Number', type: 'text', defaultValue: '1' }
+      { name: 'startNumber', label: 'Start Number', type: 'text', defaultValue: '1' },
+      { name: 'position', label: 'Placement', type: 'select', defaultValue: 'bottom-center', options: [
+        { value: 'bottom-center', label: 'Bottom Center' },
+        { value: 'bottom-right', label: 'Bottom Right' },
+        { value: 'bottom-left', label: 'Bottom Left' },
+        { value: 'top-center', label: 'Top Center' },
+        { value: 'top-right', label: 'Top Right' }
+      ] }
     ],
     execute: async ({ items, options }) => {
       const res = await addPdfPageNumbers(items[0].bytes, options);
@@ -387,11 +479,72 @@ export const PDF_TOOL_SPECS = {
         ]
       };
     }
+  },
+  'sign-stamp-pdf': {
+    accept: '.pdf,application/pdf',
+    allowedTypes: ['pdf'],
+    requireUpload: true,
+    outputExt: 'pdf',
+    processLabel: 'Apply Sign & Stamp',
+    fields: [
+      { name: 'stampText', label: 'Stamp Label', type: 'select', defaultValue: 'APPROVED', options: ['APPROVED', 'SIGNED', 'VERIFIED', 'PAID', 'CONFIDENTIAL'] },
+      { name: 'signatoryName', label: 'Signatory Name', type: 'text', defaultValue: 'Authorized Signatory' },
+      { name: 'dateText', label: 'Date Stamp', type: 'text', defaultValue: '2026-12-11' },
+      { name: 'pageRange', label: 'Target Pages ("last", "all", or "1-2")', type: 'text', defaultValue: 'last' },
+      { name: 'corner', label: 'Corner Placement', type: 'select', defaultValue: 'bottom-right', options: [
+        { value: 'bottom-right', label: 'Bottom Right' },
+        { value: 'bottom-left', label: 'Bottom Left' },
+        { value: 'top-right', label: 'Top Right' },
+        { value: 'top-left', label: 'Top Left' }
+      ] },
+      { name: 'colorPreset', label: 'Ink Color', type: 'select', defaultValue: 'indigo', options: ['indigo', 'emerald', 'crimson', 'slate'] }
+    ],
+    execute: async ({ items, options }) => {
+      const res = await signAndStampPdf(items[0].bytes, options);
+      return {
+        blob: toPdfBlob(res.bytes),
+        filename: `signed-${items[0].file.name}`,
+        summaryStats: [
+          { label: 'Total Pages', value: res.pageCount },
+          { label: 'Output Size', value: formatFileSize(res.sizeBytes) }
+        ]
+      };
+    }
+  },
+  'flatten-pdf-pages': {
+    accept: '.pdf,application/pdf',
+    allowedTypes: ['pdf'],
+    requireUpload: true,
+    outputExt: 'pdf',
+    processLabel: 'Flatten & Lock PDF',
+    disclaimer: 'Renders every page into an immutable JPEG-backed PDF page locally so forms, layers, and annotations cannot be altered easily.',
+    fields: [
+      { name: 'scale', label: 'Raster Resolution (DPI Multiplier)', type: 'select', defaultValue: '1.5', options: [
+        { value: '1', label: '1x (Standard / Smallest)' },
+        { value: '1.5', label: '1.5x (Balanced Quality)' },
+        { value: '2', label: '2x (Sharp Print Quality)' }
+      ] }
+    ],
+    execute: async ({ items, options }) => {
+      const workerUrl = resolvePath('assets/vendor/pdf.worker.min.mjs');
+      const res = await flattenPdfWithRenderer(items[0].bytes, { workerSrcUrl: workerUrl, scale: options.scale });
+      return {
+        blob: toPdfBlob(res.bytes),
+        filename: `flattened-${items[0].file.name}`,
+        summaryStats: [
+          { label: 'Flattened Pages', value: res.pageCount },
+          { label: 'Output Size', value: formatFileSize(res.sizeBytes) }
+        ]
+      };
+    }
   }
 };
 
 export function mountPdfTool(toolId) {
   const spec = PDF_TOOL_SPECS[toolId];
   if (!spec) return;
-  mountFileWorkspace(toolId, spec);
+  mountFileWorkspace(toolId, {
+    ...spec,
+    onFilesSelected: spec.allowedTypes?.includes('pdf') ? previewUploadedPdfs : undefined
+  });
 }

@@ -64,6 +64,32 @@ export function buildQrPayload(type, fields = {}) {
       const hidden = fields.hidden ? 'true' : 'false';
       return `WIFI:T:${auth};S:${escapeWifiField(ssid)};P:${escapeWifiField(pass)};H:${hidden};;`;
     }
+    case 'upi': {
+      const vpa = String(fields.vpa || '').trim();
+      if (!vpa || !vpa.includes('@')) throw new Error('Enter a valid UPI ID (e.g. name@bank).');
+      const params = new URLSearchParams({ pa: vpa, cu: 'INR' });
+      if (fields.payeeName) params.set('pn', String(fields.payeeName).trim());
+      if (Number(fields.amount) > 0) params.set('am', Number(fields.amount).toFixed(2));
+      if (fields.note) params.set('tn', String(fields.note).trim());
+      return `upi://pay?${params.toString()}`;
+    }
+    case 'vcard': {
+      const fullName = String(fields.fullName || '').trim();
+      if (!fullName) throw new Error('Enter contact full name.');
+      const lines = ['BEGIN:VCARD', 'VERSION:3.0', `FN:${fullName}`];
+      if (fields.org) lines.push(`ORG:${String(fields.org).trim()}`);
+      if (fields.phone) lines.push(`TEL:${String(fields.phone).trim()}`);
+      if (fields.email) lines.push(`EMAIL:${String(fields.email).trim()}`);
+      if (fields.url) lines.push(`URL:${String(fields.url).trim()}`);
+      lines.push('END:VCARD');
+      return lines.join('\n');
+    }
+    case 'sms': {
+      const phone = String(fields.phone || '').trim();
+      if (!phone) throw new Error('Enter recipient phone number.');
+      const msg = String(fields.message || '').trim();
+      return `SMSTO:${phone.replace(/\s+/g, '')}:${msg}`;
+    }
     default:
       throw new Error('Unsupported QR payload type.');
   }
