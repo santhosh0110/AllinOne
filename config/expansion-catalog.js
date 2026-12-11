@@ -250,28 +250,32 @@ const RAW_EXPANSION = [
 ];
 
 export const EXPANSION_TOOLS = Object.freeze(
-  RAW_EXPANSION.map(([id, name, subcategoryId, description, tags, icon, popular]) => ({
-    id,
-    slug: id,
-    name,
-    category: subcategoryId,
-    categoryLabel: subcategoryId
-      .split('-')
-      .map((w) => (w === 'and' ? '&' : w.charAt(0).toUpperCase() + w.slice(1)))
-      .join(' '),
-    sectorId: subcategoryId,
-    subcategoryId,
-    description,
-    keywords: tags,
-    tags,
-    path: `tools/${subcategoryId}/${id}.html`,
-    modulePath: `./tools/expansion/${subcategoryId}.js`,
-    icon,
-    popular,
-    trending: popular,
-    status: 'Tested',
-    createdAt: CREATED,
-    updatedAt: UPDATED,
-    related: []
-  }))
+  RAW_EXPANSION.map(([id, name, subcategoryId, description, tags, icon, popular]) => {
+    const isCalculator = /calculator|estimator|projector|allocator|comparator|solver/i.test(id) || /calculator|estimator/i.test(name);
+    const isPopularTool = Boolean(popular) && !isCalculator;
+    return {
+      id,
+      slug: id,
+      name,
+      category: subcategoryId,
+      categoryLabel: subcategoryId
+        .split('-')
+        .map((w) => (w === 'and' ? '&' : w.charAt(0).toUpperCase() + w.slice(1)))
+        .join(' '),
+      sectorId: subcategoryId,
+      subcategoryId,
+      description,
+      keywords: tags,
+      tags,
+      path: `tools/${subcategoryId}/${id}.html`,
+      modulePath: `./tools/expansion/${subcategoryId}.js`,
+      icon,
+      popular: isPopularTool,
+      trending: isPopularTool,
+      status: 'Tested',
+      createdAt: CREATED,
+      updatedAt: UPDATED,
+      related: []
+    };
+  })
 );

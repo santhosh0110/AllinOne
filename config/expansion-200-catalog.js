@@ -261,10 +261,52 @@ const RAW_200 = [
   ['literature-matrix-csv-builder', 'Literature Review Matrix Builder', 'education-research', 'Compile paper author, year, method & findings rows into structured CSV.', ['literature review', 'research', 'csv'], 'Table', ['Text'], ['CSV', 'Markdown'], false, true, 'textdev']
 ];
 
+const POPULAR_EXP200_IDS = new Set([
+  'resume-builder',
+  'cover-letter-generator',
+  'sop-generator',
+  'policy-generator',
+  'meeting-minutes-creator',
+  'merge-pdf',
+  'split-pdf',
+  'compress-pdf',
+  'rotate-pdf-pages',
+  'extract-pdf-pages',
+  'watermark-pdf',
+  'page-numbers-pdf',
+  'extract-pdf-text',
+  'pdf-to-images',
+  'images-to-pdf',
+  'json-to-csv-converter',
+  'yaml-to-json-file-converter',
+  'xml-to-json-converter',
+  'markdown-to-html-converter',
+  'zip-archive-creator',
+  'zip-archive-extractor',
+  'ics-calendar-event-converter',
+  'vcf-vcard-contact-converter',
+  'image-resizer',
+  'image-cropper',
+  'image-compressor',
+  'image-format-converter',
+  'image-watermark-tool',
+  'image-background-remover',
+  'passport-photo-resizer',
+  'image-filters-studio',
+  'svg-sanitizer-previewer',
+  'favicon-app-icon-generator',
+  'audio-trimmer-cutter',
+  'audio-wav-recorder',
+  'text-to-speech-studio',
+  'markdown-live-previewer',
+  'csv-table-editor'
+]);
+
 export const EXPANSION_200_TOOLS = RAW_200.map(
   ([id, name, subcategoryId, description, tags, icon, inputFormats, outputFormats, requiresUpload, supportsDownload, engine]) => {
     const grp = GROUP_MAP.get(subcategoryId);
     const folder = engine === 'doc' ? 'document-generators' : subcategoryId;
+    const isPopular = POPULAR_EXP200_IDS.has(id);
     return {
       id,
       slug: id,
@@ -286,8 +328,8 @@ export const EXPANSION_200_TOOLS = RAW_200.map(
       path: `tools/${folder}/${id}.html`,
       modulePath: `./tools/${folder}/${id}.js`,
       icon,
-      popular: false,
-      trending: false,
+      popular: isPopular,
+      trending: isPopular,
       status: 'Tested',
       createdAt: CREATED,
       updatedAt: UPDATED,

@@ -22,7 +22,7 @@ const V1_RAW_TOOLS = [
     keywords: ['math', 'add', 'subtract', 'multiply', 'divide', 'arithmetic', 'calc'],
     path: 'tools/calculators/basic-calculator.html',
     icon: 'Calculator',
-    popular: true,
+    popular: false,
     related: ['percentage-calculator', 'discount-calculator', 'tip-calculator']
   },
   {
@@ -34,7 +34,7 @@ const V1_RAW_TOOLS = [
     keywords: ['percent', 'increase', 'decrease', 'difference', 'ratio'],
     path: 'tools/calculators/percentage-calculator.html',
     icon: 'Percent',
-    popular: true,
+    popular: false,
     related: ['discount-calculator', 'gst-calculator', 'basic-calculator']
   },
   {
@@ -84,7 +84,7 @@ const V1_RAW_TOOLS = [
     keywords: ['emi', 'mortgage', 'loan', 'interest', 'amortization', 'finance'],
     path: 'tools/finance/loan-emi-calculator.html',
     icon: 'Landmark',
-    popular: true,
+    popular: false,
     related: ['savings-calculator', 'gst-calculator', 'salary-calculator']
   },
   {
@@ -270,7 +270,7 @@ const V1_RAW_TOOLS = [
     keywords: ['base64', 'utf8', 'encode', 'decode', 'btoa', 'atob'],
     path: 'tools/developer/base64-encoder-decoder.html',
     icon: 'Binary',
-    popular: false,
+    popular: true,
     related: ['url-encoder-decoder', 'json-formatter', 'password-generator']
   },
   {
@@ -306,7 +306,7 @@ const V1_RAW_TOOLS = [
     keywords: ['regexp', 'pattern', 'match', 'flags', 'highlight'],
     path: 'tools/developer/regex-tester.html',
     icon: 'Regex',
-    popular: false,
+    popular: true,
     related: ['json-formatter', 'text-formatter', 'url-encoder-decoder']
   },
 
@@ -538,8 +538,35 @@ export function getToolsBySubcategory(subcategoryId, includePlanned = false) {
   return source.filter((t) => t.subcategoryId === subcategoryId);
 }
 
+const FEATURED_POPULAR_PRIORITY = [
+  'merge-pdf',
+  'compress-pdf',
+  'sign-stamp-pdf',
+  'image-compressor',
+  'image-background-remover',
+  'invoice-creator',
+  'resume-builder',
+  'qr-code-generator',
+  'password-generator',
+  'json-formatter',
+  'pdf-to-images',
+  'images-to-pdf',
+  'image-resizer',
+  'image-collage-grid-maker',
+  'credit-note-generator',
+  'rent-receipt-generator'
+];
+
 export function getPopularTools() {
-  return PUBLIC_TOOLS.filter((t) => t.popular);
+  const rank = new Map(FEATURED_POPULAR_PRIORITY.map((id, idx) => [id, idx]));
+  return PUBLIC_TOOLS
+    .filter((t) => t.popular)
+    .sort((a, b) => {
+      const ra = rank.has(a.id) ? rank.get(a.id) : 9999;
+      const rb = rank.has(b.id) ? rank.get(b.id) : 9999;
+      if (ra !== rb) return ra - rb;
+      return a.name.localeCompare(b.name);
+    });
 }
 
 export function getTrendingTools() {
