@@ -136,7 +136,7 @@ export function mountDocumentGenerator(toolId, schema) {
         amountInWords: amountToWords(Number(state.amountReceived || 0), state.currency || 'INR')
       };
     }
-    if (schema.kind === 'letter') {
+    if (schema.kind === 'letter' || schema.kind === 'structured-doc') {
       return {};
     }
     return calculateDocumentTotals({

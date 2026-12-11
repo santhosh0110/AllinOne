@@ -154,6 +154,9 @@ test('Module 7: Verified PDF (portrait/landscape/receipt & page slicing), DOCX, 
   const resumeState = { ...resumeSchema.defaults, documentNumber: 'CV-42' };
   const resumeModel = extractDocumentExportModel({ schema: resumeSchema, state: resumeState, computed: {} });
   assert.ok(resumeModel.narrativeBlocks.some((b) => /Experience/i.test(b.heading) && b.items.length >= 2));
+  assert.equal(resumeModel.summaryRows.length, 0, 'Resumes and non-commercial docs must never emit invoice totals');
+  const guardResumeModel = extractDocumentExportModel({ schema: resumeSchema, state: resumeState, computed: calculateDocumentTotals({}) });
+  assert.equal(guardResumeModel.summaryRows.length, 0, 'Structured docs must ignore commercial totals even if passed');
 
   const pdfAll = await generateDocumentPdfBytes({ schema: resumeSchema, state: resumeState, computed: {}, layout: { template: 'emerald', pageSize: 'a4', orientation: 'landscape' }, pageRange: 'all' });
   const pdfCheck = await verifyGeneratedDocument(pdfAll, 'pdf');

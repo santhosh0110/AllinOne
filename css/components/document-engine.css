@@ -681,10 +681,17 @@
   #tool-info,
   #related-tools,
   #guide-stage-root,
+  #guide-dock-root,
+  .guide-dock-root,
+  .guide-stage-wrap,
+  .guide-target-ring,
+  .guide-speech-bubble,
   #guide-assistant-panel,
   #donation-corner-popup,
   #mobile-bottom-bar,
+  .toast-region,
   .doc-toolbar,
+  .doc-studio-strip,
   .doc-mobile-tabs,
   .doc-form-panel,
   .doc-preview-bar,
@@ -731,4 +738,21 @@
   .doc-preview-canvas {
     zoom: 1 !important;
   }
+}
+
+/* Keep floating 3D guide avatar clear of live document studio preview paper */
+body:has(.doc-two-panel) .guide-stage-wrap,
+body:has(.doc-two-panel) .guide-target-ring,
+body:has(.doc-two-panel) .guide-speech-bubble {
+  display: none !important;
+}
+
+body:has(.doc-two-panel) .guide-dock-root {
+  bottom: 10px;
+  right: 12px;
+  opacity: 0.9;
+}
+
+.doc-two-panel {
+  padding-bottom: 52px;
 }

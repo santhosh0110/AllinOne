@@ -338,7 +338,13 @@ export function extractDocumentExportModel({ schema = {}, state = {}, computed =
     const amt = Number(state.amountReceived || 0);
     summaryRows.push(['Amount Received', formatMoney(amt, currency)]);
     if (computed.amountInWords) summaryRows.push(['Received Amount in Words', String(computed.amountInWords)]);
-  } else if (showPricing && computed) {
+  } else if (
+    showPricing &&
+    schema.kind !== 'structured-doc' &&
+    schema.kind !== 'letter' &&
+    computed &&
+    (Array.isArray(computed.lines) || (computed.finalTotal ?? 0) > 0)
+  ) {
     if (computed.lineSubtotal !== undefined) summaryRows.push(['Line Subtotal', formatMoney(computed.lineSubtotal, currency)]);
     else if (computed.subtotal !== undefined) summaryRows.push(['Subtotal', formatMoney(computed.subtotal, currency)]);
 
@@ -865,17 +871,19 @@ export async function generateDocumentPdfBytes({ schema, state, computed, layout
     y = blockTop - blockNeed;
   }
 
-  // Footer with Page Numbering
+  // Clean subtle page numbering only on multi-page exports (no promotional footer)
   const totalPages = fullPdf.getPageCount();
-  for (let i = 0; i < totalPages; i++) {
-    const p = fullPdf.getPage(i);
-    p.drawText(toWinAnsiSafe(`Page ${i + 1} of ${totalPages} | Generated locally by EverydayKit`), {
-      x: margin,
-      y: 13,
-      size: 7.8,
-      font,
-      color: rgb(0.45, 0.48, 0.55)
-    });
+  if (totalPages > 1) {
+    for (let i = 0; i < totalPages; i++) {
+      const p = fullPdf.getPage(i);
+      p.drawText(toWinAnsiSafe(`Page ${i + 1} of ${totalPages}`), {
+        x: margin,
+        y: 13,
+        size: 7.8,
+        font,
+        color: rgb(0.45, 0.48, 0.55)
+      });
+    }
   }
 
   const selectedIndices = parsePageRange(pageRange, totalPages);
