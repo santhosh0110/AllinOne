@@ -1,11 +1,11 @@
 {
   "stats": {
     "total": 1400,
-    "completed": 570,
+    "completed": 600,
     "inDevelopment": 0,
-    "planned": 830,
-    "pending": 830,
-    "completionPercent": 40.7,
+    "planned": 800,
+    "pending": 800,
+    "completionPercent": 42.9,
     "sectorsCount": 40,
     "subcategoriesCount": 56,
     "expansionSubcategoriesCount": 20
@@ -57,8 +57,8 @@
       "description": "Word & character counters, case converter, and text cleanup.",
       "icon": "FileText",
       "group": "Core",
-      "publicCount": 19,
-      "totalCount": 40,
+      "publicCount": 20,
+      "totalCount": 41,
       "subcategories": [
         {
           "id": "core-text",
@@ -75,8 +75,8 @@
           "name": "Text & Content",
           "icon": "Type",
           "isExpansion": false,
-          "publicCount": 14,
-          "totalCount": 14
+          "publicCount": 15,
+          "totalCount": 15
         }
       ]
     },
@@ -106,8 +106,8 @@
       "description": "JSON formatter, Base64, URL encoding, timestamps, and Regex.",
       "icon": "Braces",
       "group": "Core",
-      "publicCount": 22,
-      "totalCount": 43,
+      "publicCount": 27,
+      "totalCount": 48,
       "subcategories": [
         {
           "id": "core-developer",
@@ -124,8 +124,8 @@
           "name": "Developer & Data",
           "icon": "Code2",
           "isExpansion": false,
-          "publicCount": 19,
-          "totalCount": 19
+          "publicCount": 24,
+          "totalCount": 24
         }
       ]
     },
@@ -462,8 +462,8 @@
       "description": "SEO slugs, speech timing, email checks, Morse, NATO, and Lorem Ipsum.",
       "icon": "MessageSquare",
       "group": "Everyday Life",
-      "publicCount": 37,
-      "totalCount": 58,
+      "publicCount": 38,
+      "totalCount": 59,
       "subcategories": [
         {
           "id": "communication-writing",
@@ -480,8 +480,8 @@
           "name": "Documentation & Writing",
           "icon": "FileText",
           "isExpansion": false,
-          "publicCount": 17,
-          "totalCount": 17
+          "publicCount": 18,
+          "totalCount": 18
         },
         {
           "id": "email-communication",
@@ -569,8 +569,8 @@
       "description": "Margins, break-even, EAN-13, reorder point, invoices, LTV/CAC, and till.",
       "icon": "Store",
       "group": "Everyday Life",
-      "publicCount": 53,
-      "totalCount": 74,
+      "publicCount": 61,
+      "totalCount": 82,
       "subcategories": [
         {
           "id": "small-business-retail",
@@ -587,8 +587,8 @@
           "name": "Document & Business Generators",
           "icon": "FileSpreadsheet",
           "isExpansion": false,
-          "publicCount": 13,
-          "totalCount": 13
+          "publicCount": 14,
+          "totalCount": 14
         },
         {
           "id": "pdf-tools",
@@ -596,8 +596,8 @@
           "name": "PDF Tools",
           "icon": "FileSpreadsheet",
           "isExpansion": false,
-          "publicCount": 16,
-          "totalCount": 16
+          "publicCount": 22,
+          "totalCount": 22
         },
         {
           "id": "business-documentation",
@@ -605,8 +605,8 @@
           "name": "Business Documentation",
           "icon": "Briefcase",
           "isExpansion": false,
-          "publicCount": 14,
-          "totalCount": 14
+          "publicCount": 15,
+          "totalCount": 15
         }
       ]
     },
@@ -656,8 +656,8 @@
       "description": "Property valuation, stamp duty, cap rate, and HOA calculators.",
       "icon": "Building2",
       "group": "Specialized",
-      "publicCount": 13,
-      "totalCount": 44,
+      "publicCount": 14,
+      "totalCount": 45,
       "subcategories": [
         {
           "id": "real-estate-analytics",
@@ -665,8 +665,8 @@
           "name": "Property & Mortgage",
           "icon": "Building2",
           "isExpansion": false,
-          "publicCount": 13,
-          "totalCount": 44
+          "publicCount": 14,
+          "totalCount": 45
         }
       ]
     },
@@ -725,8 +725,8 @@
       "description": "Marketplace fee calculators, return-rate impact, and bundle pricing.",
       "icon": "Package",
       "group": "Specialized",
-      "publicCount": 12,
-      "totalCount": 43,
+      "publicCount": 13,
+      "totalCount": 44,
       "subcategories": [
         {
           "id": "ecommerce-pricing",
@@ -734,8 +734,8 @@
           "name": "E-Commerce Pricing",
           "icon": "Package",
           "isExpansion": false,
-          "publicCount": 12,
-          "totalCount": 43
+          "publicCount": 13,
+          "totalCount": 44
         }
       ]
     },
@@ -745,8 +745,8 @@
       "description": "Typography scales, grid calculators, contrast palettes, and SVG helpers.",
       "icon": "Palette",
       "group": "Specialized",
-      "publicCount": 29,
-      "totalCount": 60,
+      "publicCount": 37,
+      "totalCount": 68,
       "subcategories": [
         {
           "id": "image-tools",
@@ -754,8 +754,8 @@
           "name": "Image Tools",
           "icon": "Image",
           "isExpansion": false,
-          "publicCount": 16,
-          "totalCount": 47
+          "publicCount": 22,
+          "totalCount": 53
         },
         {
           "id": "design-branding",
@@ -772,8 +772,8 @@
           "name": "Design & Typography",
           "icon": "Palette",
           "isExpansion": false,
-          "publicCount": 1,
-          "totalCount": 1
+          "publicCount": 3,
+          "totalCount": 3
         }
       ]
     },
@@ -842,7 +842,7 @@
       "icon": "Atom",
       "group": "Specialized",
       "publicCount": 12,
-      "totalCount": 43,
+      "totalCount": 28,
       "subcategories": [
         {
           "id": "physics-chemistry",
@@ -851,7 +851,7 @@
           "icon": "Atom",
           "isExpansion": false,
           "publicCount": 12,
-          "totalCount": 43
+          "totalCount": 28
         }
       ]
     },
@@ -861,8 +861,8 @@
       "description": "Offer comparison, attrition rate, PTO accrual, and interview rubrics.",
       "icon": "UserCheck",
       "group": "Specialized",
-      "publicCount": 10,
-      "totalCount": 25,
+      "publicCount": 13,
+      "totalCount": 13,
       "subcategories": [
         {
           "id": "people-operations",
@@ -870,8 +870,8 @@
           "name": "People Operations",
           "icon": "UserCheck",
           "isExpansion": false,
-          "publicCount": 10,
-          "totalCount": 25
+          "publicCount": 13,
+          "totalCount": 13
         }
       ]
     },
@@ -881,8 +881,8 @@
       "description": "Pallet loading, container CBM, lead-time variability, and freight rates.",
       "icon": "Truck",
       "group": "Specialized",
-      "publicCount": 10,
-      "totalCount": 10,
+      "publicCount": 11,
+      "totalCount": 11,
       "subcategories": [
         {
           "id": "freight-routing",
@@ -890,8 +890,8 @@
           "name": "Freight & Warehousing",
           "icon": "Truck",
           "isExpansion": false,
-          "publicCount": 10,
-          "totalCount": 10
+          "publicCount": 11,
+          "totalCount": 11
         }
       ]
     },
@@ -921,8 +921,8 @@
       "description": "Fundraising goal trackers, volunteer shift planners, and grant allocators.",
       "icon": "HeartHandshake",
       "group": "Specialized",
-      "publicCount": 10,
-      "totalCount": 10,
+      "publicCount": 11,
+      "totalCount": 11,
       "subcategories": [
         {
           "id": "community-programs",
@@ -930,8 +930,8 @@
           "name": "Community Programs",
           "icon": "HeartHandshake",
           "isExpansion": false,
-          "publicCount": 10,
-          "totalCount": 10
+          "publicCount": 11,
+          "totalCount": 11
         }
       ]
     },

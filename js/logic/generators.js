@@ -90,6 +90,25 @@ export function buildQrPayload(type, fields = {}) {
       const msg = String(fields.message || '').trim();
       return `SMSTO:${phone.replace(/\s+/g, '')}:${msg}`;
     }
+    case 'geo': {
+      const lat = Number(fields.latitude);
+      const lng = Number(fields.longitude);
+      if (!Number.isFinite(lat) || lat < -90 || lat > 90) throw new Error('Enter a valid latitude (-90 to 90).');
+      if (!Number.isFinite(lng) || lng < -180 || lng > 180) throw new Error('Enter a valid longitude (-180 to 180).');
+      const query = String(fields.label || '').trim();
+      return query ? `geo:${lat},${lng}?q=${encodeURIComponent(query)}` : `geo:${lat},${lng}`;
+    }
+    case 'event': {
+      const summary = String(fields.summary || '').trim();
+      if (!summary) throw new Error('Enter an event title.');
+      const formatDt = (v) => String(v || '').replace(/[-:]/g, '').replace('T', 'T') + (String(v || '').length === 16 ? '00' : '');
+      const start = formatDt(fields.start || '2026-12-15T10:00');
+      const end = formatDt(fields.end || '2026-12-15T11:00');
+      const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'BEGIN:VEVENT', `SUMMARY:${summary}`, `DTSTART:${start}`, `DTEND:${end}`];
+      if (fields.location) lines.push(`LOCATION:${String(fields.location).trim()}`);
+      lines.push('END:VEVENT', 'END:VCALENDAR');
+      return lines.join('\n');
+    }
     default:
       throw new Error('Unsupported QR payload type.');
   }
@@ -101,6 +120,43 @@ const CHARSET = {
   numbers: '0123456789',
   symbols: '!@#$%^&*()-_=+[]{}|;:,.<>?'
 };
+
+const AMBIGUOUS_RE = /[0O1lI]/g;
+
+const PASSPHRASE_WORDS = [
+  'amber', 'anchor', 'apricot', 'atlas', 'aurora', 'bamboo', 'beacon', 'breeze', 'canyon', 'cedar',
+  'citadel', 'cobalt', 'comet', 'compass', 'coral', 'cosmos', 'crystal', 'cypress', 'delta', 'dolphin',
+  'eclipse', 'emerald', 'falcon', 'feather', 'fjord', 'forest', 'fossil', 'galaxy', 'glacier', 'granite',
+  'harbor', 'hazel', 'horizon', 'indigo', 'island', 'jasper', 'juniper', 'kestrel', 'lagoon', 'lantern',
+  'laurel', 'legend', 'lichen', 'linden', 'lotus', 'magnet', 'maple', 'marble', 'meadow', 'mercury',
+  'monarch', 'mosaic', 'nebula', 'nectar', 'nimbus', 'oasis', 'obsidian', 'olive', 'onyx', 'orbit',
+  'orchid', 'osprey', 'papaya', 'pebble', 'pelican', 'pepper', 'phoenix', 'pine', 'planet', 'prism',
+  'quartz', 'quiver', 'raven', 'redwood', 'ripple', 'river', 'saffron', 'sapphire', 'sequoia', 'shadow',
+  'sierra', 'silver', 'solstice', 'sparrow', 'spruce', 'starlight', 'summit', 'sunrise', 'temple', 'thistle',
+  'thunder', 'timber', 'topaz', 'tundra', 'valley', 'velvet', 'verbena', 'vertex', 'voyage', 'walnut',
+  'whisper', 'willow', 'winter', 'zephyr'
+];
+
+export function estimateCrackTime(entropyBits) {
+  const bits = Number(entropyBits) || 0;
+  if (bits <= 0) return 'Instant';
+  // Assumes 10^10 offline guesses/second benchmark
+  const guessesPerSec = 1e10;
+  const seconds = Math.pow(2, bits - 1) / guessesPerSec;
+  if (seconds < 1) return 'Under 1 second';
+  if (seconds < 60) return `${Math.round(seconds)} seconds`;
+  const mins = seconds / 60;
+  if (mins < 60) return `${Math.round(mins)} minutes`;
+  const hours = mins / 60;
+  if (hours < 24) return `${Math.round(hours)} hours`;
+  const days = hours / 24;
+  if (days < 365) return `${Math.round(days)} days`;
+  const years = days / 365.25;
+  if (years < 1e3) return `${Math.round(years)} years`;
+  if (years < 1e6) return `${Math.round(years / 1e3)}K years`;
+  if (years < 1e9) return `${Math.round(years / 1e6)}M years`;
+  return 'Centuries+';
+}
 
 export function evaluatePasswordStrength(password) {
   const len = password.length;
@@ -116,7 +172,7 @@ export function evaluatePasswordStrength(password) {
   else if (entropyBits >= 60) label = 'Strong';
   else if (entropyBits >= 40) label = 'Moderate';
 
-  return { entropyBits, label };
+  return { entropyBits, label, crackTime: estimateCrackTime(entropyBits) };
 }
 
 export function generatePassword({
@@ -124,28 +180,30 @@ export function generatePassword({
   upper = true,
   lower = true,
   numbers = true,
-  symbols = true
+  symbols = true,
+  excludeAmbiguous = false
 } = {}, getBytes = defaultGetRandomBytes) {
   const len = Math.floor(Number(length));
   if (!Number.isFinite(len) || len < 4 || len > 128) {
     throw new Error('Password length must be between 4 and 128 characters.');
   }
 
+  const filterSet = (s) => (excludeAmbiguous ? s.replace(AMBIGUOUS_RE, '') : s);
   const activeSets = [];
-  if (upper) activeSets.push(CHARSET.upper);
-  if (lower) activeSets.push(CHARSET.lower);
-  if (numbers) activeSets.push(CHARSET.numbers);
-  if (symbols) activeSets.push(CHARSET.symbols);
+  if (upper) activeSets.push(filterSet(CHARSET.upper));
+  if (lower) activeSets.push(filterSet(CHARSET.lower));
+  if (numbers) activeSets.push(filterSet(CHARSET.numbers));
+  if (symbols) activeSets.push(filterSet(CHARSET.symbols));
 
-  if (activeSets.length === 0) {
+  const nonEmpty = activeSets.filter((s) => s.length > 0);
+  if (nonEmpty.length === 0) {
     throw new Error('Select at least one character type.');
   }
 
-  const combined = activeSets.join('');
+  const combined = nonEmpty.join('');
   const chars = [];
 
-  // Guarantee at least one character from each selected category
-  for (const set of activeSets) {
+  for (const set of nonEmpty) {
     if (chars.length < len) {
       chars.push(set[randomIntBelow(set.length, getBytes)]);
     }
@@ -154,7 +212,6 @@ export function generatePassword({
     chars.push(combined[randomIntBelow(combined.length, getBytes)]);
   }
 
-  // Fisher-Yates shuffle using crypto randomness
   for (let i = chars.length - 1; i > 0; i--) {
     const j = randomIntBelow(i + 1, getBytes);
     [chars[i], chars[j]] = [chars[j], chars[i]];
@@ -162,6 +219,37 @@ export function generatePassword({
 
   const password = chars.join('');
   return { password, strength: evaluatePasswordStrength(password) };
+}
+
+export function generatePassphrase({
+  wordCount = 5,
+  separator = '-',
+  capitalize = true,
+  includeNumber = true
+} = {}, getBytes = defaultGetRandomBytes) {
+  const count = Math.floor(Number(wordCount));
+  if (!Number.isFinite(count) || count < 3 || count > 10) {
+    throw new Error('Passphrase word count must be between 3 and 10 words.');
+  }
+  const sep = typeof separator === 'string' && separator.length <= 3 ? separator : '-';
+  const chosen = [];
+  for (let i = 0; i < count; i++) {
+    let w = PASSPHRASE_WORDS[randomIntBelow(PASSPHRASE_WORDS.length, getBytes)];
+    if (capitalize) w = w.charAt(0).toUpperCase() + w.slice(1);
+    chosen.push(w);
+  }
+  if (includeNumber) {
+    const num = randomIntBelow(90, getBytes) + 10;
+    const idx = randomIntBelow(chosen.length, getBytes);
+    chosen[idx] = `${chosen[idx]}${num}`;
+  }
+  const password = chosen.join(sep);
+  const entropyBits = Math.round(count * Math.log2(PASSPHRASE_WORDS.length) + (includeNumber ? Math.log2(90) : 0));
+  const label = entropyBits >= 75 ? 'Very Strong' : entropyBits >= 50 ? 'Strong' : 'Moderate';
+  return {
+    password,
+    strength: { entropyBits, label, crackTime: estimateCrackTime(entropyBits) }
+  };
 }
 
 export function generateUuidV4(getBytes = defaultGetRandomBytes) {
@@ -172,7 +260,7 @@ export function generateUuidV4(getBytes = defaultGetRandomBytes) {
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
 }
 
-export function generateUuids(count = 1, { uppercase = false, braces = false } = {}, getBytes = defaultGetRandomBytes) {
+export function generateUuids(count = 1, { uppercase = false, braces = false, format = 'standard' } = {}, getBytes = defaultGetRandomBytes) {
   const n = Math.floor(Number(count));
   if (!Number.isFinite(n) || n < 1 || n > 100) {
     throw new Error('UUID count must be between 1 and 100.');
@@ -180,8 +268,10 @@ export function generateUuids(count = 1, { uppercase = false, braces = false } =
   const results = [];
   for (let i = 0; i < n; i++) {
     let id = generateUuidV4(getBytes);
+    if (format === 'compact') id = id.replace(/-/g, '');
     if (uppercase) id = id.toUpperCase();
-    if (braces) id = `{${id}}`;
+    if (format === 'urn') id = `urn:uuid:${id}`;
+    else if (braces) id = `{${id}}`;
     results.push(id);
   }
   return results;

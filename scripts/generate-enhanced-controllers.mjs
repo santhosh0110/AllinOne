@@ -2,27 +2,37 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ENHANCED_20_TOOLS } from '../config/enhanced-tools-catalog.js';
+import { BATCH7_30_TOOLS } from '../config/batch7-tools-catalog.js';
 import { ENHANCED_DOC_SCHEMAS } from '../templates/documents/enhanced-docs.js';
+import { BATCH7_DOC_SCHEMAS } from '../templates/documents/batch7-docs.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
 async function main() {
   let written = 0;
-  for (const tool of ENHANCED_20_TOOLS) {
+  const entries = [
+    ...ENHANCED_20_TOOLS.map((t) => ({ ...t, batch: 6 })),
+    ...BATCH7_30_TOOLS.map((t) => ({ ...t, batch: 7 }))
+  ];
+
+  for (const tool of entries) {
     const relPath = tool.modulePath.replace(/^\.\//, 'js/');
     const absPath = path.join(ROOT, relPath);
     await fs.mkdir(path.dirname(absPath), { recursive: true });
 
     let code = '';
     if (tool.engine === 'doc') {
-      if (!ENHANCED_DOC_SCHEMAS[tool.id]) {
-        throw new Error(`Missing ENHANCED_DOC_SCHEMAS entry for ${tool.id}`);
+      const schemaVar = tool.batch === 7 ? 'BATCH7_DOC_SCHEMAS' : 'ENHANCED_DOC_SCHEMAS';
+      const schemaFile = tool.batch === 7 ? 'batch7-docs.js' : 'enhanced-docs.js';
+      const registry = tool.batch === 7 ? BATCH7_DOC_SCHEMAS : ENHANCED_DOC_SCHEMAS;
+      if (!registry[tool.id]) {
+        throw new Error(`Missing ${schemaVar} entry for ${tool.id}`);
       }
       code = `import { mountDocumentGenerator } from '../../../shared/document-engine/document-workspace.js';
-import { ENHANCED_DOC_SCHEMAS } from '../../../templates/documents/enhanced-docs.js';
+import { ${schemaVar} } from '../../../templates/documents/${schemaFile}';
 
 export function initTool(tool) {
-  mountDocumentGenerator(tool.id, ENHANCED_DOC_SCHEMAS[tool.id]);
+  mountDocumentGenerator(tool.id, ${schemaVar}[tool.id]);
 }
 `;
     } else if (tool.engine === 'pdf') {
@@ -50,7 +60,7 @@ export function initTool(tool) {
     await fs.writeFile(absPath, code, 'utf8');
     written += 1;
   }
-  console.log(`Generated ${written} enhanced controller modules cleanly.`);
+  console.log(`Generated ${written} enhanced & Batch 7 controller modules cleanly.`);
 }
 
 main().catch((err) => {

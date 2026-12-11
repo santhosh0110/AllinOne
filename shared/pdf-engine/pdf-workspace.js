@@ -21,7 +21,13 @@ import {
   flattenPdfWithRenderer,
   extractPdfTextWithPdfJs,
   renderPdfPagesToImages,
-  loadPdfSafely
+  loadPdfSafely,
+  editPdfMetadata,
+  insertBlankPdfPages,
+  addPdfHeaderFooter,
+  compareTwoPdfs,
+  standardizePdfPageSize,
+  extractOddOrEvenPdfPages
 } from './pdf-engine.js';
 
 function toPdfBlob(bytes) {
@@ -533,6 +539,155 @@ export const PDF_TOOL_SPECS = {
         filename: `flattened-${items[0].file.name}`,
         summaryStats: [
           { label: 'Flattened Pages', value: res.pageCount },
+          { label: 'Output Size', value: formatFileSize(res.sizeBytes) }
+        ]
+      };
+    }
+  },
+  'pdf-metadata-editor': {
+    accept: '.pdf,application/pdf',
+    allowedTypes: ['pdf'],
+    requireUpload: true,
+    outputExt: 'pdf',
+    processLabel: 'Update PDF Metadata',
+    fields: [
+      { name: 'title', label: 'Document Title', type: 'text', defaultValue: '' },
+      { name: 'author', label: 'Author Name', type: 'text', defaultValue: '' },
+      { name: 'subject', label: 'Subject / Summary', type: 'text', defaultValue: '' },
+      { name: 'keywords', label: 'Keywords (comma-separated)', type: 'text', defaultValue: '' },
+      { name: 'creator', label: 'Creator Application', type: 'text', defaultValue: 'EverydayKit PDF Studio' }
+    ],
+    execute: async ({ items, options }) => {
+      const res = await editPdfMetadata(items[0].bytes, options);
+      return {
+        blob: toPdfBlob(res.bytes),
+        filename: `meta-${items[0].file.name}`,
+        previewText: JSON.stringify(res.metadata, null, 2),
+        summaryStats: [
+          { label: 'Pages', value: res.pageCount },
+          { label: 'Output Size', value: formatFileSize(res.sizeBytes) }
+        ]
+      };
+    }
+  },
+  'pdf-blank-page-inserter': {
+    accept: '.pdf,application/pdf',
+    allowedTypes: ['pdf'],
+    requireUpload: true,
+    outputExt: 'pdf',
+    processLabel: 'Insert Blank Pages',
+    fields: [
+      { name: 'afterPage', label: 'Insert After Page # (0 = beginning)', type: 'text', defaultValue: '1' },
+      { name: 'count', label: 'Number of Blank Pages (1–20)', type: 'text', defaultValue: '1' },
+      { name: 'pageSize', label: 'Blank Page Dimensions', type: 'select', defaultValue: 'match', options: [
+        { value: 'match', label: 'Match Neighboring Page Size' },
+        { value: 'a4', label: 'A4 Portrait (595 × 842 pt)' },
+        { value: 'letter', label: 'US Letter (612 × 792 pt)' }
+      ] }
+    ],
+    execute: async ({ items, options }) => {
+      const res = await insertBlankPdfPages(items[0].bytes, options);
+      return {
+        blob: toPdfBlob(res.bytes),
+        filename: `with-blanks-${items[0].file.name}`,
+        summaryStats: [
+          { label: 'Total Output Pages', value: res.pageCount },
+          { label: 'Output Size', value: formatFileSize(res.sizeBytes) }
+        ]
+      };
+    }
+  },
+  'pdf-header-footer-stamping': {
+    accept: '.pdf,application/pdf',
+    allowedTypes: ['pdf'],
+    requireUpload: true,
+    outputExt: 'pdf',
+    processLabel: 'Stamp Header & Footer',
+    fields: [
+      { name: 'headerLeft', label: 'Top-Left Header Text', type: 'text', defaultValue: 'INTERNAL BRIEF' },
+      { name: 'headerRight', label: 'Top-Right Header Text', type: 'text', defaultValue: '2026-12-11' },
+      { name: 'footerText', label: 'Bottom Footer ({n} and {total} supported)', type: 'text', defaultValue: 'Confidential · Page {n} of {total}', fullWidth: true },
+      { name: 'pageRange', label: 'Pages ("all" or "1-3")', type: 'text', defaultValue: 'all' },
+      { name: 'colorPreset', label: 'Text Color', type: 'select', defaultValue: 'slate', options: ['slate', 'indigo', 'emerald', 'crimson'] }
+    ],
+    execute: async ({ items, options }) => {
+      const res = await addPdfHeaderFooter(items[0].bytes, options);
+      return {
+        blob: toPdfBlob(res.bytes),
+        filename: `stamped-${items[0].file.name}`,
+        summaryStats: [
+          { label: 'Stamped Pages', value: res.pageCount },
+          { label: 'Output Size', value: formatFileSize(res.sizeBytes) }
+        ]
+      };
+    }
+  },
+  'pdf-compare-inspector': {
+    multiple: true,
+    accept: '.pdf,application/pdf',
+    allowedTypes: ['pdf'],
+    requireUpload: true,
+    processLabel: 'Compare 2 PDFs',
+    steps: ['Drop or select 2 PDF files to compare.', 'Click Compare 2 PDFs to inspect page counts, size delta, dimensions, and metadata differences.'],
+    execute: async ({ items }) => {
+      if (items.length < 2) throw new Error('Upload at least 2 PDF files to compare side by side.');
+      const diff = await compareTwoPdfs(items[0].bytes, items[1].bytes, items[0].file.name, items[1].file.name);
+      return {
+        previewText: JSON.stringify(diff, null, 2),
+        summaryStats: [
+          { label: 'File A Pages', value: diff.fileA.pageCount },
+          { label: 'File B Pages', value: diff.fileB.pageCount },
+          { label: 'Page Delta', value: `${diff.pageCountDelta >= 0 ? '+' : ''}${diff.pageCountDelta}` },
+          { label: 'Size Delta', value: `${diff.sizeDeltaBytes >= 0 ? '+' : '-'}${formatFileSize(Math.abs(diff.sizeDeltaBytes))}` }
+        ]
+      };
+    }
+  },
+  'pdf-standardize-pages': {
+    accept: '.pdf,application/pdf',
+    allowedTypes: ['pdf'],
+    requireUpload: true,
+    outputExt: 'pdf',
+    processLabel: 'Standardize Page Sizes',
+    fields: [
+      { name: 'targetSize', label: 'Uniform Target Paper Size', type: 'select', defaultValue: 'a4-portrait', options: [
+        { value: 'a4-portrait', label: 'A4 Portrait (210 × 297 mm)' },
+        { value: 'a4-landscape', label: 'A4 Landscape (297 × 210 mm)' },
+        { value: 'letter-portrait', label: 'US Letter Portrait (8.5 × 11 in)' },
+        { value: 'letter-landscape', label: 'US Letter Landscape (11 × 8.5 in)' }
+      ] }
+    ],
+    execute: async ({ items, options }) => {
+      const res = await standardizePdfPageSize(items[0].bytes, options);
+      return {
+        blob: toPdfBlob(res.bytes),
+        filename: `uniform-${items[0].file.name}`,
+        summaryStats: [
+          { label: 'Standardized Pages', value: res.pageCount },
+          { label: 'Output Size', value: formatFileSize(res.sizeBytes) }
+        ]
+      };
+    }
+  },
+  'pdf-odd-even-extractor': {
+    accept: '.pdf,application/pdf',
+    allowedTypes: ['pdf'],
+    requireUpload: true,
+    outputExt: 'pdf',
+    processLabel: 'Extract Odd / Even Pages',
+    fields: [
+      { name: 'parity', label: 'Pages to Keep', type: 'select', defaultValue: 'odd', options: [
+        { value: 'odd', label: 'Odd Pages Only (1, 3, 5...)' },
+        { value: 'even', label: 'Even Pages Only (2, 4, 6...)' }
+      ] }
+    ],
+    execute: async ({ items, options }) => {
+      const res = await extractOddOrEvenPdfPages(items[0].bytes, options);
+      return {
+        blob: toPdfBlob(res.bytes),
+        filename: `${options.parity || 'odd'}-pages-${items[0].file.name}`,
+        summaryStats: [
+          { label: 'Extracted Pages', value: res.pageCount },
           { label: 'Output Size', value: formatFileSize(res.sizeBytes) }
         ]
       };

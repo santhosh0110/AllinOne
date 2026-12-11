@@ -15,6 +15,16 @@ import {
   calculateWcagContrast,
   calculateCompoundStepUpWealth
 } from '../logic/enhanced-tools.js';
+import {
+  convertCurlToCode,
+  generateSqlSeedData,
+  computeCssFluidClamp,
+  simulateColorBlindnessPalette,
+  buildMermaidFlowchart,
+  analyzeReadabilityScores,
+  generateJsonSchemaDraft,
+  buildOpenApiEndpointYaml
+} from '../logic/batch7-tools.js';
 
 function renderStats(host, items) {
   host.appendChild(
@@ -483,6 +493,358 @@ export const ENHANCED_SPECS = {
         listHost
       ]));
       saveAndRender();
+    }
+  },
+
+  'curl-to-fetch-converter': {
+    run({ root }) {
+      const errorBanner = createErrorBanner();
+      const curlIn = el('textarea', { class: 'textarea textarea-mono' });
+      curlIn.value = 'curl -X POST https://api.example.com/v1/orders -H "Content-Type: application/json" -H "Authorization: Bearer TOKEN" -d \'{"sku":"KIT-01","qty":2}\'';
+      const fetchOut = el('textarea', { class: 'textarea textarea-mono', readonly: true });
+      const pyOut = el('textarea', { class: 'textarea textarea-mono', readonly: true });
+
+      const convert = () => {
+        setErrorBanner(errorBanner, '');
+        try {
+          const res = convertCurlToCode(curlIn.value);
+          fetchOut.value = res.fetchCode;
+          pyOut.value = res.pythonCode;
+        } catch (err) {
+          setErrorBanner(errorBanner, err.message);
+          fetchOut.value = '';
+          pyOut.value = '';
+        }
+      };
+
+      root.appendChild(el('div', { class: 'tool-panel' }, [
+        el('div', { class: 'form-group' }, [el('label', { class: 'form-label', textContent: 'cURL Command' }), curlIn]),
+        errorBanner,
+        el('div', { class: 'tool-action-bar' }, [
+          el('button', { type: 'button', class: 'btn btn-primary', onClick: convert }, 'Convert cURL'),
+          el('button', { type: 'button', class: 'btn btn-secondary', onClick: () => copyText(fetchOut.value, 'JS fetch copied') }, [icon('Copy', { size: 15 }), 'Copy JS Fetch']),
+          el('button', { type: 'button', class: 'btn btn-secondary', onClick: () => copyText(pyOut.value, 'Python snippet copied') }, [icon('Copy', { size: 15 }), 'Copy Python'])
+        ]),
+        el('div', { class: 'tool-form-grid' }, [
+          el('div', { class: 'form-group' }, [el('label', { class: 'form-label', textContent: 'JavaScript fetch()' }), fetchOut]),
+          el('div', { class: 'form-group' }, [el('label', { class: 'form-label', textContent: 'Python requests' }), pyOut])
+        ])
+      ]));
+      convert();
+    }
+  },
+
+  'sql-seed-data-generator': {
+    run({ root }) {
+      const errorBanner = createErrorBanner();
+      const tblIn = el('input', { type: 'text', class: 'input', value: 'customers' });
+      const rowsIn = el('input', { type: 'number', min: '1', max: '50', class: 'input', value: '6' });
+      const colsIn = el('textarea', { class: 'textarea textarea-mono' });
+      colsIn.value = 'id:uuid\nfull_name:name\nemail:email\ncity:city\nstatus:status\nscore:int\njoined_on:date';
+      const sqlOut = el('textarea', { class: 'textarea textarea-mono', readonly: true });
+
+      const generate = () => {
+        setErrorBanner(errorBanner, '');
+        try {
+          const res = generateSqlSeedData({ tableName: tblIn.value, columnsText: colsIn.value, rowCount: rowsIn.value });
+          sqlOut.value = `${res.sql}\n\n/* JSON Preview (${res.rowCount} rows) */\n${JSON.stringify(res.jsonRows, null, 2)}`;
+        } catch (err) {
+          setErrorBanner(errorBanner, err.message);
+          sqlOut.value = '';
+        }
+      };
+
+      root.appendChild(el('div', { class: 'tool-panel' }, [
+        el('div', { class: 'tool-form-grid' }, [
+          el('div', { class: 'form-group' }, [el('label', { class: 'form-label', textContent: 'Table Name' }), tblIn]),
+          el('div', { class: 'form-group' }, [el('label', { class: 'form-label', textContent: 'Row Count (1–50)' }), rowsIn])
+        ]),
+        el('div', { class: 'form-group' }, [el('label', { class: 'form-label', textContent: 'Columns (name:type — uuid, name, email, city, status, int, bool, date, text)' }), colsIn]),
+        errorBanner,
+        el('div', { class: 'tool-action-bar' }, [
+          el('button', { type: 'button', class: 'btn btn-primary', onClick: generate }, 'Generate SQL + JSON'),
+          el('button', { type: 'button', class: 'btn btn-secondary', onClick: () => copyText(sqlOut.value, 'SQL seed copied') }, [icon('Copy', { size: 15 }), 'Copy']),
+          el('button', { type: 'button', class: 'btn btn-secondary', onClick: () => sqlOut.value && downloadText(`${tblIn.value || 'seed'}.sql`, sqlOut.value) }, [icon('Download', { size: 15 }), 'Download .sql'])
+        ]),
+        el('div', { class: 'form-group' }, [el('label', { class: 'form-label', textContent: 'Generated INSERT & JSON Seed Output' }), sqlOut])
+      ]));
+      generate();
+    }
+  },
+
+  'css-clamp-fluid-typography': {
+    run({ root }) {
+      const errorBanner = createErrorBanner();
+      const minPxIn = el('input', { type: 'number', class: 'input', value: '18' });
+      const maxPxIn = el('input', { type: 'number', class: 'input', value: '44' });
+      const minVwIn = el('input', { type: 'number', class: 'input', value: '360' });
+      const maxVwIn = el('input', { type: 'number', class: 'input', value: '1280' });
+      const cssOut = el('pre', { class: 'code-output' });
+      const statsHost = el('div', { class: 'tool-result-box', 'aria-live': 'polite' });
+
+      const calc = () => {
+        setErrorBanner(errorBanner, '');
+        clearEl(statsHost);
+        try {
+          const res = computeCssFluidClamp({
+            minPx: minPxIn.value,
+            maxPx: maxPxIn.value,
+            minVw: minVwIn.value,
+            maxVw: maxVwIn.value
+          });
+          cssOut.textContent = `font-size: ${res.clampCss};`;
+          renderStats(statsHost, res.previewSamples.map((s) => [`${s.vw}px viewport`, `${s.px}px`]));
+        } catch (err) {
+          setErrorBanner(errorBanner, err.message);
+          cssOut.textContent = '';
+        }
+      };
+
+      root.appendChild(el('div', { class: 'tool-panel' }, [
+        el('div', { class: 'tool-form-grid' }, [
+          el('div', { class: 'form-group' }, [el('label', { class: 'form-label', textContent: 'Min Font / Space (px)' }), minPxIn]),
+          el('div', { class: 'form-group' }, [el('label', { class: 'form-label', textContent: 'Max Font / Space (px)' }), maxPxIn]),
+          el('div', { class: 'form-group' }, [el('label', { class: 'form-label', textContent: 'Min Viewport (px)' }), minVwIn]),
+          el('div', { class: 'form-group' }, [el('label', { class: 'form-label', textContent: 'Max Viewport (px)' }), maxVwIn])
+        ]),
+        errorBanner,
+        el('div', { class: 'tool-action-bar' }, [
+          el('button', { type: 'button', class: 'btn btn-primary', onClick: calc }, 'Calculate clamp()'),
+          el('button', { type: 'button', class: 'btn btn-secondary', onClick: () => copyText(cssOut.textContent, 'CSS clamp copied') }, [icon('Copy', { size: 15 }), 'Copy CSS'])
+        ]),
+        cssOut,
+        statsHost
+      ]));
+      calc();
+    }
+  },
+
+  'color-blindness-palette-checker': {
+    run({ root }) {
+      const errorBanner = createErrorBanner();
+      const paletteIn = el('input', { type: 'text', class: 'input input-mono', value: '#4F46E5, #10B981, #EF4444, #F59E0B' });
+      const canvas = el('canvas', { class: 'media-preview-canvas' });
+      const outJson = el('pre', { class: 'code-output' });
+
+      const runCheck = () => {
+        setErrorBanner(errorBanner, '');
+        try {
+          const rows = simulateColorBlindnessPalette(paletteIn.value);
+          outJson.textContent = JSON.stringify(rows, null, 2);
+
+          const colW = 140;
+          const rowH = 54;
+          const headerH = 32;
+          canvas.width = colW * 5;
+          canvas.height = headerH + rows.length * rowH;
+          const ctx = canvas.getContext('2d');
+          ctx.fillStyle = '#0F172A';
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+          const headers = ['Original', 'Deuteranopia', 'Protanopia', 'Tritanopia', 'Achromatopsia'];
+          ctx.fillStyle = '#F8FAFC';
+          ctx.font = 'bold 12px sans-serif';
+          headers.forEach((h, idx) => ctx.fillText(h, idx * colW + 10, 21));
+
+          const keys = ['hex', 'deuteranopia', 'protanopia', 'tritanopia', 'achromatopsia'];
+          rows.forEach((r, rIdx) => {
+            const y = headerH + rIdx * rowH;
+            keys.forEach((k, cIdx) => {
+              const hex = r[k];
+              ctx.fillStyle = hex;
+              ctx.fillRect(cIdx * colW + 4, y + 4, colW - 8, rowH - 8);
+              const n = parseInt(hex.slice(1), 16);
+              const lum = 0.299 * ((n >> 16) & 255) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255);
+              ctx.fillStyle = lum > 145 ? '#0F172A' : '#FFFFFF';
+              ctx.font = 'bold 12px monospace';
+              ctx.fillText(hex, cIdx * colW + 12, y + 32);
+            });
+          });
+        } catch (err) {
+          setErrorBanner(errorBanner, err.message);
+          outJson.textContent = '';
+        }
+      };
+
+      root.appendChild(el('div', { class: 'tool-panel' }, [
+        el('div', { class: 'form-group' }, [el('label', { class: 'form-label', textContent: 'Comma-Separated Brand Hex Colors (up to 8)' }), paletteIn]),
+        errorBanner,
+        el('div', { class: 'tool-action-bar' }, [
+          el('button', { type: 'button', class: 'btn btn-primary', onClick: runCheck }, 'Simulate Color Vision'),
+          el('button', { type: 'button', class: 'btn btn-secondary', onClick: () => copyText(outJson.textContent, 'Simulation table copied') }, [icon('Copy', { size: 15 }), 'Copy HEX Table'])
+        ]),
+        el('div', { class: 'media-preview-frame' }, [canvas]),
+        outJson
+      ]));
+      runCheck();
+    }
+  },
+
+  'mermaid-flowchart-builder': {
+    run({ root }) {
+      const errorBanner = createErrorBanner();
+      const dirSel = el('select', { class: 'select' }, [
+        el('option', { value: 'TD', selected: true, textContent: 'Top-to-Bottom (TD)' }),
+        el('option', { value: 'LR', textContent: 'Left-to-Right (LR)' }),
+        el('option', { value: 'BT', textContent: 'Bottom-to-Top (BT)' }),
+        el('option', { value: 'RL', textContent: 'Right-to-Left (RL)' })
+      ]);
+      const edgesIn = el('textarea', { class: 'textarea textarea-mono' });
+      edgesIn.value = 'Visitor Arrives -> Browse 40 Sectors\nBrowse 40 Sectors -> |Select| Open Tool\nOpen Tool -> Run Offline in Browser\nRun Offline in Browser -> |Save| Export Result';
+      const outBox = el('textarea', { class: 'textarea textarea-mono', readonly: true });
+      const statsHost = el('div', { class: 'tool-result-box', 'aria-live': 'polite' });
+
+      const build = () => {
+        setErrorBanner(errorBanner, '');
+        clearEl(statsHost);
+        try {
+          const res = buildMermaidFlowchart({ direction: dirSel.value, edgesText: edgesIn.value });
+          outBox.value = res.mermaid;
+          renderStats(statsHost, [['Direction', res.direction], ['Nodes', res.nodeCount], ['Edges', res.edgeCount]]);
+        } catch (err) {
+          setErrorBanner(errorBanner, err.message);
+          outBox.value = '';
+        }
+      };
+
+      root.appendChild(el('div', { class: 'tool-panel' }, [
+        el('div', { class: 'form-group' }, [el('label', { class: 'form-label', textContent: 'Flowchart Direction' }), dirSel]),
+        el('div', { class: 'form-group' }, [el('label', { class: 'form-label', textContent: 'Connections (Source -> Target OR Source -> |Label| Target)' }), edgesIn]),
+        errorBanner,
+        el('div', { class: 'tool-action-bar' }, [
+          el('button', { type: 'button', class: 'btn btn-primary', onClick: build }, 'Build Mermaid'),
+          el('button', { type: 'button', class: 'btn btn-secondary', onClick: () => copyText(outBox.value, 'Mermaid diagram copied') }, [icon('Copy', { size: 15 }), 'Copy Syntax']),
+          el('button', { type: 'button', class: 'btn btn-secondary', onClick: () => outBox.value && downloadText('flowchart.mmd', outBox.value) }, [icon('Download', { size: 15 }), 'Download .mmd'])
+        ]),
+        statsHost,
+        el('div', { class: 'form-group' }, [el('label', { class: 'form-label', textContent: 'Mermaid Diagram Syntax' }), outBox])
+      ]));
+      build();
+    }
+  },
+
+  'readability-flesch-grade-analyzer': {
+    run({ root }) {
+      const errorBanner = createErrorBanner();
+      const textIn = el('textarea', { class: 'textarea' });
+      textIn.value = 'Clear writing respects your reader. Short, direct sentences make complex technical concepts easy to grasp on any screen. When you trim filler words, every user action stays obvious and fast.';
+      const statsHost = el('div', { class: 'tool-result-box', 'aria-live': 'polite' });
+
+      const analyze = () => {
+        setErrorBanner(errorBanner, '');
+        clearEl(statsHost);
+        try {
+          const r = analyzeReadabilityScores(textIn.value);
+          renderStats(statsHost, [
+            ['Flesch Reading Ease', `${r.fleschReadingEase} / 100`],
+            ['Grade Level (FK)', `Grade ${r.fkGradeLevel}`],
+            ['Clarity Band', r.readingLevelBand],
+            ['Avg Words/Sentence', r.avgSentenceLen],
+            ['Words / Syllables', `${r.words} / ${r.syllables}`],
+            ['Dense Sentences (22+w)', r.longSentenceCount]
+          ]);
+        } catch (err) {
+          setErrorBanner(errorBanner, err.message);
+        }
+      };
+
+      textIn.addEventListener('input', analyze);
+      root.appendChild(el('div', { class: 'tool-panel' }, [
+        el('div', { class: 'form-group' }, [el('label', { class: 'form-label', textContent: 'Article, Email, or Documentation Draft' }), textIn]),
+        errorBanner,
+        el('div', { class: 'tool-action-bar' }, [
+          el('button', { type: 'button', class: 'btn btn-primary', onClick: analyze }, 'Analyze Readability'),
+          el('button', { type: 'button', class: 'btn btn-ghost', onClick: () => { textIn.value = ''; clearEl(statsHost); } }, 'Clear')
+        ]),
+        statsHost
+      ]));
+      analyze();
+    }
+  },
+
+  'json-schema-draft-generator': {
+    run({ root }) {
+      const errorBanner = createErrorBanner();
+      const titleIn = el('input', { type: 'text', class: 'input', value: 'InvoiceRecord' });
+      const jsonIn = el('textarea', { class: 'textarea textarea-mono' });
+      jsonIn.value = '{"invoiceNo":"INV-2026-01","email":"billing@acme.example","website":"https://acme.example","paid":true,"total":149.5,"items":[{"sku":"A1","qty":2}]}';
+      const schemaOut = el('textarea', { class: 'textarea textarea-mono', readonly: true });
+
+      const gen = () => {
+        setErrorBanner(errorBanner, '');
+        try {
+          schemaOut.value = generateJsonSchemaDraft(jsonIn.value, titleIn.value);
+        } catch (err) {
+          setErrorBanner(errorBanner, err.message);
+          schemaOut.value = '';
+        }
+      };
+
+      root.appendChild(el('div', { class: 'tool-panel' }, [
+        el('div', { class: 'form-group' }, [el('label', { class: 'form-label', textContent: 'Schema Title' }), titleIn]),
+        el('div', { class: 'form-group' }, [el('label', { class: 'form-label', textContent: 'Sample JSON Object' }), jsonIn]),
+        errorBanner,
+        el('div', { class: 'tool-action-bar' }, [
+          el('button', { type: 'button', class: 'btn btn-primary', onClick: gen }, 'Generate JSON Schema'),
+          el('button', { type: 'button', class: 'btn btn-secondary', onClick: () => copyText(schemaOut.value, 'JSON Schema copied') }, [icon('Copy', { size: 15 }), 'Copy']),
+          el('button', { type: 'button', class: 'btn btn-secondary', onClick: () => schemaOut.value && downloadText('schema.json', schemaOut.value) }, [icon('Download', { size: 15 }), 'Download'])
+        ]),
+        el('div', { class: 'form-group' }, [el('label', { class: 'form-label', textContent: 'JSON Schema Draft 2020-12' }), schemaOut])
+      ]));
+      gen();
+    }
+  },
+
+  'openapi-endpoint-spec-builder': {
+    run({ root }) {
+      const errorBanner = createErrorBanner();
+      const pathIn = el('input', { type: 'text', class: 'input input-mono', value: '/v1/invoices' });
+      const methodSel = el('select', { class: 'select' }, ['POST', 'GET', 'PUT', 'PATCH', 'DELETE'].map((m) => el('option', { value: m, textContent: m })));
+      const tagIn = el('input', { type: 'text', class: 'input', value: 'Billing' });
+      const sumIn = el('input', { type: 'text', class: 'input', value: 'Create and validate invoice draft' });
+      const qpIn = el('textarea', { class: 'textarea textarea-mono' });
+      qpIn.value = 'currency:string:ISO-4217 currency code';
+      const bodyIn = el('textarea', { class: 'textarea textarea-mono' });
+      bodyIn.value = '{"customerName":"Apex Studio","total":2500,"paid":false}';
+      const yamlOut = el('textarea', { class: 'textarea textarea-mono', readonly: true });
+
+      const gen = () => {
+        setErrorBanner(errorBanner, '');
+        try {
+          yamlOut.value = buildOpenApiEndpointYaml({
+            path: pathIn.value,
+            method: methodSel.value,
+            summary: sumIn.value,
+            tag: tagIn.value,
+            queryParamsText: qpIn.value,
+            sampleBodyJson: bodyIn.value
+          });
+        } catch (err) {
+          setErrorBanner(errorBanner, err.message);
+          yamlOut.value = '';
+        }
+      };
+
+      root.appendChild(el('div', { class: 'tool-panel' }, [
+        el('div', { class: 'tool-form-grid' }, [
+          el('div', { class: 'form-group' }, [el('label', { class: 'form-label', textContent: 'Endpoint Path' }), pathIn]),
+          el('div', { class: 'form-group' }, [el('label', { class: 'form-label', textContent: 'HTTP Method' }), methodSel]),
+          el('div', { class: 'form-group' }, [el('label', { class: 'form-label', textContent: 'OpenAPI Tag' }), tagIn]),
+          el('div', { class: 'form-group' }, [el('label', { class: 'form-label', textContent: 'Summary' }), sumIn])
+        ]),
+        el('div', { class: 'tool-form-grid' }, [
+          el('div', { class: 'form-group' }, [el('label', { class: 'form-label', textContent: 'Query Params (name:type:description)' }), qpIn]),
+          el('div', { class: 'form-group' }, [el('label', { class: 'form-label', textContent: 'Sample Request JSON Body' }), bodyIn])
+        ]),
+        errorBanner,
+        el('div', { class: 'tool-action-bar' }, [
+          el('button', { type: 'button', class: 'btn btn-primary', onClick: gen }, 'Build OpenAPI YAML'),
+          el('button', { type: 'button', class: 'btn btn-secondary', onClick: () => copyText(yamlOut.value, 'OpenAPI YAML copied') }, [icon('Copy', { size: 15 }), 'Copy YAML']),
+          el('button', { type: 'button', class: 'btn btn-secondary', onClick: () => yamlOut.value && downloadText('openapi-endpoint.yaml', yamlOut.value) }, [icon('Download', { size: 15 }), 'Download .yaml'])
+        ]),
+        el('div', { class: 'form-group' }, [el('label', { class: 'form-label', textContent: 'OpenAPI 3.1 YAML Specification' }), yamlOut])
+      ]));
+      gen();
     }
   }
 };

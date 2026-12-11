@@ -88,57 +88,67 @@ export const SECTION_DEFINITIONS = Object.freeze({
 
   'document-tools': {
     id: 'document-tools',
-    badge: '28 Dynamic Document Generators',
+    badge: '38 Dynamic Document Generators',
     title: 'Dynamic Document Tools',
-    subtitle: 'Create GST invoices, credit notes, rent receipts, NDAs, contracts, salary slips, resumes, SOPs, certificates & reports with stamps, QR, e-signature & multi-format ZIP export.',
-    searchPlaceholder: 'Filter document tools (e.g. GST invoice, credit note, rent receipt, NDA, resume)...',
+    subtitle: 'Create GST invoices, proforma invoices, offer & experience letters, rental agreements, NDAs, contracts, salary slips, resumes, SOPs & certificates with stamps, QR, e-signature & multi-format ZIP export.',
+    searchPlaceholder: 'Filter document tools (e.g. GST invoice, proforma, offer letter, rental agreement, NDA, resume)...',
     groups: [
       {
         id: 'billing-invoices',
         name: 'Invoices & Commercial Billing',
-        description: 'GST CGST/SGST vs. IGST invoices, credit/debit notes, retail bills, receipts, and HRA rent receipts.',
+        description: 'GST CGST/SGST vs. IGST invoices, proforma invoices, credit/debit notes, retail bills, receipts, donation & rent receipts.',
         icon: 'FileSpreadsheet',
         toolIds: [
           'invoice-creator',
           'gst-invoice-generator',
+          'proforma-invoice-generator',
           'credit-note-generator',
           'bill-generator',
           'receipt-generator',
-          'rent-receipt-generator'
+          'rent-receipt-generator',
+          'donation-receipt-generator',
+          'payment-reminder-letter-generator'
         ]
       },
       {
         id: 'quotes-orders-logistics',
-        name: 'Quotations, Orders & Dispatch',
-        description: 'Formal quotations, cost estimates, purchase orders, and non-financial delivery challans.',
+        name: 'Quotations, Orders, Dispatch & Warranty',
+        description: 'Formal quotations, cost estimates, purchase orders, packing slips, warranty cards, and delivery challans.',
         icon: 'ClipboardList',
         toolIds: [
           'quotation-generator',
           'estimate-generator',
           'purchase-order-generator',
-          'delivery-challan-generator'
+          'delivery-challan-generator',
+          'packing-slip-generator',
+          'warranty-card-generator'
         ]
       },
       {
         id: 'payroll-expense-hr',
-        name: 'Payroll, Expenses & Corporate Letters',
-        description: 'Salary slips with earnings/deductions, expense vouchers, business proposals, and conditional HR letters.',
+        name: 'Payroll, Expenses & HR Letters',
+        description: 'Salary slips, expense vouchers, business proposals, and employment offer, appointment, experience & resignation letters.',
         icon: 'UserCheck',
         toolIds: [
           'salary-slip-generator',
           'expense-voucher-generator',
           'business-proposal-generator',
-          'employee-document-generator'
+          'employee-document-generator',
+          'offer-letter-generator',
+          'appointment-letter-generator',
+          'experience-letter-generator',
+          'resignation-letter-generator'
         ]
       },
       {
         id: 'structured-docs',
-        name: 'Career, Documentation, SOPs & Governance',
-        description: 'Build ATS-friendly resumes, cover letters, technical docs, SOPs, policies, meeting minutes, reports, and certificates locally.',
+        name: 'Career, Documentation, Contracts & Governance',
+        description: 'Build ATS-friendly resumes, rental agreements, cover letters, technical docs, SOPs, policies, meeting minutes, reports, and certificates locally.',
         icon: 'BookOpen',
         toolIds: [
           'resume-builder',
           'cover-letter-generator',
+          'rental-agreement-generator',
           'technical-documentation-builder',
           'sop-generator',
           'policy-generator',
@@ -158,35 +168,41 @@ export const SECTION_DEFINITIONS = Object.freeze({
 
   'pdf-tools': {
     id: 'pdf-tools',
-    badge: '16 Client-Side PDF Utilities',
+    badge: '22 Client-Side PDF Utilities',
     title: 'PDF Tools Workspace',
-    subtitle: 'Merge, split, compress, rotate, reorder, watermark, sign & stamp, flatten, number, inspect, protect, extract, and convert PDF documents 100% locally.',
-    searchPlaceholder: 'Filter PDF tools (e.g. merge, split, compress, watermark, rotate)...',
+    subtitle: 'Merge, split, compress, rotate, reorder, watermark, stamp headers/footers, edit metadata, standardize pages, compare, flatten & convert PDFs 100% locally.',
+    searchPlaceholder: 'Filter PDF tools (e.g. merge, split, metadata, header, compare, rotate)...',
     groups: [
       {
         id: 'pdf-organize',
-        name: 'Organize, Merge & Split',
-        description: 'Combine multiple PDFs, split page ranges, reorder pages visually, extract pages, rotate, or crop margins.',
+        name: 'Organize, Merge, Split & Resize',
+        description: 'Combine PDFs, split ranges, insert blank pages, extract odd/even pages, standardize A4/Letter sizes, reorder, rotate, or crop margins.',
         icon: 'FileText',
         toolIds: [
           'merge-pdf',
           'split-pdf',
           'reorder-pdf-pages',
           'extract-pdf-pages',
+          'pdf-odd-even-extractor',
+          'pdf-blank-page-inserter',
+          'pdf-standardize-pages',
           'rotate-pdf-pages',
           'crop-pdf-pages'
         ]
       },
       {
         id: 'pdf-annotate-secure',
-        name: 'Annotate, Forms & Privacy',
-        description: 'Add diagonal text watermarks, Page X of Y numbers, fill AcroForms, compress, and inspect or scrub PDF metadata.',
+        name: 'Annotate, Metadata, Forms & Privacy',
+        description: 'Add watermarks, running headers/footers, Page X of Y numbers, edit PDF metadata, compare two PDFs, fill AcroForms, compress, and flatten.',
         icon: 'Shield',
         toolIds: [
           'compress-pdf',
           'watermark-pdf',
+          'pdf-header-footer-stamping',
           'sign-stamp-pdf',
           'page-numbers-pdf',
+          'pdf-metadata-editor',
+          'pdf-compare-inspector',
           'fill-pdf-forms',
           'protect-pdf-metadata',
           'flatten-pdf-pages'
@@ -208,20 +224,21 @@ export const SECTION_DEFINITIONS = Object.freeze({
 
   'image-tools': {
     id: 'image-tools',
-    badge: '16 Browser Image & SVG Tools',
+    badge: '22 Browser Image & SVG Tools',
     title: 'Image Tools Studio',
-    subtitle: 'Resize, crop, compress, caption banners, build photo collages, remove backgrounds, inspect EXIF, generate favicons, and sanitize SVGs locally.',
-    searchPlaceholder: 'Filter image tools (e.g. resize, compress, crop, webp, favicon, svg)...',
+    subtitle: 'Resize, crop, compress, round avatars, frame mockups, split grids, strip EXIF, redact sensitive areas, caption banners & sanitize SVGs locally.',
+    searchPlaceholder: 'Filter image tools (e.g. resize, round corners, mockup, exif, grid, blur, svg)...',
     groups: [
       {
         id: 'image-resize-convert',
-        name: 'Resize, Crop & Format Conversion',
-        description: 'Lossy/lossless compression, exact pixel resizing, custom crops, rotation/flip, and PNG/JPG/WebP/BMP conversion.',
+        name: 'Resize, Crop, Split & Convert',
+        description: 'Compression, resizing, cropping, N×M grid splitting, rotation/flip, and PNG/JPG/WebP/BMP conversion.',
         icon: 'Image',
         toolIds: [
           'image-resizer',
           'image-compressor',
           'image-cropper',
+          'image-grid-splitter',
           'image-format-converter',
           'image-rotate-flip',
           'social-media-image-resizer',
@@ -230,10 +247,13 @@ export const SECTION_DEFINITIONS = Object.freeze({
       },
       {
         id: 'image-edit-effects',
-        name: 'Effects, Filters & Watermarking',
-        description: 'Apply opacity text watermarks, key out solid chroma backgrounds, adjust grayscale/blur/contrast filters, and export favicons.',
+        name: 'Frames, Effects, Redaction & Watermarking',
+        description: 'Round corners/avatars, mockup window framing, privacy pixelation, watermarks, chroma removal, filters, and favicons.',
         icon: 'Wand2',
         toolIds: [
+          'image-round-corners',
+          'image-mockup-framer',
+          'image-pixelate-blur-redactor',
           'image-watermark-tool',
           'image-background-remover',
           'image-filters-studio',
@@ -244,10 +264,12 @@ export const SECTION_DEFINITIONS = Object.freeze({
       },
       {
         id: 'image-inspect-brand',
-        name: 'Inspection, Metadata & SVG Vector',
-        description: 'Extract binary image dimensions & EXIF/PNG tags, sample dominant color palettes, and sanitize/rasterize SVGs.',
+        name: 'Privacy Cleaning, Inspection & Vector',
+        description: 'Strip EXIF/GPS camera data, benchmark format file sizes, inspect metadata, extract palettes, and sanitize SVGs.',
         icon: 'Palette',
         toolIds: [
+          'image-exif-cleaner',
+          'image-compare-overlay-checker',
           'image-metadata-viewer',
           'image-color-palette-extractor',
           'svg-sanitizer-previewer'

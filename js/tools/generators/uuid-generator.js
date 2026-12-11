@@ -19,6 +19,11 @@ export function initTool() {
   clearEl(root);
 
   const countIn = el('input', { id: 'uuid-count', type: 'number', min: '1', max: '100', value: '5', class: 'input' });
+  const formatSel = el('select', { id: 'uuid-format', class: 'select' }, [
+    el('option', { value: 'standard', selected: true, textContent: 'Standard (hyphenated)' }),
+    el('option', { value: 'compact', textContent: 'Compact (32 hex chars, no dashes)' }),
+    el('option', { value: 'urn', textContent: 'URN (urn:uuid:...)' })
+  ]);
   const upperChk = el('input', { type: 'checkbox' });
   const bracesChk = el('input', { type: 'checkbox' });
   const errorBanner = createErrorBanner();
@@ -30,7 +35,8 @@ export function initTool() {
     try {
       const list = generateUuids(countIn.value, {
         uppercase: upperChk.checked,
-        braces: bracesChk.checked
+        braces: bracesChk.checked,
+        format: formatSel.value
       });
       lastText = list.join('\n');
       outputBox.textContent = lastText;
@@ -43,9 +49,15 @@ export function initTool() {
 
   root.appendChild(
     el('div', { class: 'tool-panel' }, [
-      el('div', { class: 'form-group' }, [
-        el('label', { for: 'uuid-count', class: 'form-label', textContent: 'How Many UUIDs (1–100)' }),
-        countIn
+      el('div', { class: 'tool-form-grid' }, [
+        el('div', { class: 'form-group' }, [
+          el('label', { for: 'uuid-count', class: 'form-label', textContent: 'How Many UUIDs (1–100)' }),
+          countIn
+        ]),
+        el('div', { class: 'form-group' }, [
+          el('label', { for: 'uuid-format', class: 'form-label', textContent: 'UUID Format' }),
+          formatSel
+        ])
       ]),
       el('div', { class: 'tool-action-bar' }, [
         el('label', { class: 'checkbox-row' }, [upperChk, el('span', { textContent: 'Uppercase' })]),

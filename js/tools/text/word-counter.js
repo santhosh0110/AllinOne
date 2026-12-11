@@ -26,24 +26,36 @@ export function initTool() {
   });
 
   const statsGrid = el('div', { class: 'stat-grid', 'aria-live': 'polite' });
+  const keywordsHost = el('div', { class: 'tool-action-bar' });
 
   function update() {
     const res = analyzeWords(area.value);
     clearEl(statsGrid);
+    clearEl(keywordsHost);
     [
       { label: 'Words', val: res.wordCount },
+      { label: 'Unique Words', val: res.uniqueWords },
       { label: 'Characters', val: res.charCount },
       { label: 'Chars (No Spaces)', val: res.charNoSpaces },
       { label: 'Sentences', val: res.sentenceCount },
-      { label: 'Paragraphs', val: res.paragraphCount }
+      { label: 'Paragraphs', val: res.paragraphCount },
+      { label: 'Reading Time', val: res.readingMinutes ? `~${res.readingMinutes} min` : '0 min' },
+      { label: 'Speaking Time', val: res.speakingMinutes ? `~${res.speakingMinutes} min` : '0 min' }
     ].forEach((item) => {
       statsGrid.appendChild(
         el('div', { class: 'stat-card' }, [
           el('div', { class: 'stat-label', textContent: item.label }),
-          el('div', { class: 'stat-value', textContent: item.val.toLocaleString() })
+          el('div', { class: 'stat-value', textContent: typeof item.val === 'number' ? item.val.toLocaleString() : item.val })
         ])
       );
     });
+
+    if (res.topKeywords && res.topKeywords.length > 0) {
+      keywordsHost.appendChild(el('span', { class: 'form-hint', textContent: 'Top keywords:' }));
+      res.topKeywords.forEach(({ word, count }) => {
+        keywordsHost.appendChild(el('span', { class: 'badge badge-accent', textContent: `${word} (${count})` }));
+      });
+    }
   }
 
   area.addEventListener('input', update);
@@ -77,7 +89,7 @@ export function initTool() {
           }
         }, [icon('RotateCcw', { size: 15 }), 'Clear'])
       ]),
-      el('div', { class: 'tool-result-box' }, statsGrid)
+      el('div', { class: 'tool-result-box' }, [statsGrid, keywordsHost])
     ])
   );
 

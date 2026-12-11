@@ -18,12 +18,35 @@ export function analyzeWords(text) {
     ? trimmed.split(/\n\s*\n+/).map((p) => p.trim()).filter(Boolean)
     : [];
 
+  const normalizedWords = words
+    .map((w) => w.toLowerCase().replace(/^[^a-z0-9]+|[^a-z0-9]+$/g, ''))
+    .filter(Boolean);
+  const uniqueWords = new Set(normalizedWords).size;
+  const totalWordChars = normalizedWords.reduce((sum, w) => sum + w.length, 0);
+  const avgWordLength = normalizedWords.length ? Number((totalWordChars / normalizedWords.length).toFixed(1)) : 0;
+
+  const freq = new Map();
+  const STOP_WORDS = new Set(['the', 'and', 'for', 'that', 'with', 'this', 'you', 'are', 'from', 'have', 'was', 'your', 'not', 'but', 'all', 'can', 'will']);
+  for (const w of normalizedWords) {
+    if (w.length < 3 || STOP_WORDS.has(w)) continue;
+    freq.set(w, (freq.get(w) || 0) + 1);
+  }
+  const topKeywords = [...freq.entries()]
+    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+    .slice(0, 6)
+    .map(([word, count]) => ({ word, count }));
+
   return {
     wordCount: words.length,
     charCount,
     charNoSpaces,
     sentenceCount: sentences.length,
-    paragraphCount: paragraphs.length
+    paragraphCount: paragraphs.length,
+    uniqueWords,
+    avgWordLength,
+    readingMinutes: words.length ? Math.max(1, Math.ceil(words.length / 200)) : 0,
+    speakingMinutes: words.length ? Math.max(1, Math.ceil(words.length / 130)) : 0,
+    topKeywords
   };
 }
 

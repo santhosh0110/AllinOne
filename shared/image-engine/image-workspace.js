@@ -16,7 +16,9 @@ import {
   parseImageBinaryMetadata,
   removeSolidBackgroundRgba,
   extractDominantPalette,
-  sanitizeSvgMarkup
+  sanitizeSvgMarkup,
+  computeAspectRatioInfo,
+  pixelateRgbaRegion
 } from './image-engine.js';
 
 function loadHtmlImageFromBytes(bytes, mime) {
@@ -529,6 +531,285 @@ export const IMAGE_SPECS = {
       });
       const blob = await canvasToBlob(canvas, 'image/jpeg', 0.92);
       return { canvas, blob, filename: `collage-${list.length}-photos.jpg` };
+    }
+  },
+  'image-round-corners': {
+    accept: 'image/png,image/jpeg,image/webp',
+    allowedTypes: ['png', 'jpg', 'webp'],
+    fields: [
+      { name: 'mode', label: 'Shape Style', type: 'select', defaultValue: 'rounded', options: [
+        { value: 'rounded', label: 'Rounded Rectangle' },
+        { value: 'circle', label: 'Perfect Circle / Avatar Crop' }
+      ] },
+      { name: 'radiusPct', label: 'Corner Radius (% of short edge)', type: 'number', defaultValue: '14' },
+      { name: 'borderWidth', label: 'Border Thickness (px, 0 = none)', type: 'number', defaultValue: '0' },
+      { name: 'borderColor', label: 'Border Color', type: 'select', defaultValue: '#6366F1', options: [
+        { value: '#6366F1', label: 'Indigo Accent' },
+        { value: '#FFFFFF', label: 'Crisp White' },
+        { value: '#0F172A', label: 'Midnight Slate' },
+        { value: '#10B981', label: 'Emerald Green' }
+      ] }
+    ],
+    run: async ({ img, opts }) => {
+      const isCircle = opts.mode === 'circle';
+      const w = isCircle ? Math.min(img.naturalWidth, img.naturalHeight) : img.naturalWidth;
+      const h = isCircle ? w : img.naturalHeight;
+      const sx = Math.floor((img.naturalWidth - w) / 2);
+      const sy = Math.floor((img.naturalHeight - h) / 2);
+      const canvas = document.createElement('canvas');
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext('2d');
+      const bw = Math.max(0, Math.min(60, Number(opts.borderWidth) || 0));
+      const r = isCircle ? w / 2 : Math.min(w, h) * Math.max(0, Math.min(50, Number(opts.radiusPct) || 14)) / 100;
+
+      ctx.save();
+      ctx.beginPath();
+      if (isCircle) {
+        ctx.arc(w / 2, h / 2, w / 2 - bw / 2, 0, Math.PI * 2);
+      } else {
+        ctx.roundRect(bw / 2, bw / 2, w - bw, h - bw, r);
+      }
+      ctx.closePath();
+      ctx.clip();
+      ctx.drawImage(img, sx, sy, w, h, 0, 0, w, h);
+      ctx.restore();
+
+      if (bw > 0) {
+        ctx.beginPath();
+        if (isCircle) ctx.arc(w / 2, h / 2, w / 2 - bw / 2, 0, Math.PI * 2);
+        else ctx.roundRect(bw / 2, bw / 2, w - bw, h - bw, r);
+        ctx.lineWidth = bw;
+        ctx.strokeStyle = opts.borderColor || '#6366F1';
+        ctx.stroke();
+      }
+      const blob = await canvasToBlob(canvas, 'image/png', 0.95);
+      return { canvas, blob, filename: isCircle ? 'avatar-circle.png' : 'rounded-image.png' };
+    }
+  },
+  'image-mockup-framer': {
+    accept: 'image/png,image/jpeg,image/webp',
+    allowedTypes: ['png', 'jpg', 'webp'],
+    fields: [
+      { name: 'theme', label: 'Backdrop & Frame Style', type: 'select', defaultValue: 'aurora', options: [
+        { value: 'aurora', label: 'Midnight Aurora Gradient + macOS Window' },
+        { value: 'sunset', label: 'Warm Sunset Gradient + Browser Bar' },
+        { value: 'minimal', label: 'Minimal Slate Frame (No Chrome)' }
+      ] },
+      { name: 'padding', label: 'Outer Frame Padding (px)', type: 'number', defaultValue: '64' },
+      { name: 'radius', label: 'Inner Corner Radius (px)', type: 'number', defaultValue: '16' }
+    ],
+    run: async ({ img, opts }) => {
+      const pad = Math.max(16, Math.min(200, Number(opts.padding) || 64));
+      const barH = opts.theme === 'minimal' ? 0 : 40;
+      const rad = Math.max(4, Math.min(36, Number(opts.radius) || 16));
+      const canvas = document.createElement('canvas');
+      canvas.width = img.naturalWidth + pad * 2;
+      canvas.height = img.naturalHeight + pad * 2 + barH;
+      const ctx = canvas.getContext('2d');
+
+      const grad = ctx.createLinearGradient(0, 0, canvas.width, canvas.height);
+      if (opts.theme === 'sunset') {
+        grad.addColorStop(0, '#F59E0B');
+        grad.addColorStop(0.5, '#EC4899');
+        grad.addColorStop(1, '#6366F1');
+      } else if (opts.theme === 'minimal') {
+        grad.addColorStop(0, '#1E293B');
+        grad.addColorStop(1, '#0F172A');
+      } else {
+        grad.addColorStop(0, '#312E81');
+        grad.addColorStop(0.55, '#6D28D9');
+        grad.addColorStop(1, '#0EA5E9');
+      }
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      const boxW = img.naturalWidth;
+      const boxH = img.naturalHeight + barH;
+      ctx.save();
+      ctx.shadowColor = 'rgba(2, 6, 23, 0.45)';
+      ctx.shadowBlur = 36;
+      ctx.shadowOffsetY = 18;
+      ctx.fillStyle = '#0F172A';
+      ctx.beginPath();
+      ctx.roundRect(pad, pad, boxW, boxH, rad);
+      ctx.fill();
+      ctx.restore();
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.roundRect(pad, pad, boxW, boxH, rad);
+      ctx.clip();
+
+      if (barH > 0) {
+        ctx.fillStyle = '#1E293B';
+        ctx.fillRect(pad, pad, boxW, barH);
+        [['#EF4444', 18], ['#F59E0B', 38], ['#10B981', 58]].forEach(([col, dx]) => {
+          ctx.fillStyle = col;
+          ctx.beginPath();
+          ctx.arc(pad + dx, pad + barH / 2, 6, 0, Math.PI * 2);
+          ctx.fill();
+        });
+      }
+      ctx.drawImage(img, pad, pad + barH);
+      ctx.restore();
+
+      const blob = await canvasToBlob(canvas, 'image/png', 0.95);
+      return { canvas, blob, filename: 'framed-mockup.png' };
+    }
+  },
+  'image-exif-cleaner': {
+    accept: 'image/png,image/jpeg,image/webp',
+    allowedTypes: ['png', 'jpg', 'webp'],
+    disclaimer: 'Re-encodes pixel buffers onto a clean HTML5 Canvas to discard camera model, timestamps, software headers, and GPS coordinates locally.',
+    fields: [
+      { name: 'format', label: 'Clean Output Format', type: 'select', defaultValue: 'image/jpeg', options: [
+        { value: 'image/jpeg', label: 'Clean JPEG (.jpg)' },
+        { value: 'image/png', label: 'Clean PNG (.png)' },
+        { value: 'image/webp', label: 'Clean WebP (.webp)' }
+      ] },
+      { name: 'quality', label: 'Quality (0.5 – 1.0)', type: 'number', defaultValue: '0.94' }
+    ],
+    run: async ({ img, item, opts }) => {
+      const beforeMeta = parseImageBinaryMetadata(item.bytes);
+      const canvas = document.createElement('canvas');
+      canvas.width = img.naturalWidth;
+      canvas.height = img.naturalHeight;
+      canvas.getContext('2d').drawImage(img, 0, 0);
+      const blob = await canvasToBlob(canvas, opts.format, Number(opts.quality) || 0.94);
+      const outBytes = new Uint8Array(await blob.arrayBuffer());
+      const afterMeta = parseImageBinaryMetadata(outBytes);
+      const ext = opts.format.split('/')[1].replace('jpeg', 'jpg');
+      return {
+        canvas,
+        blob,
+        filename: `clean-noexif.${ext}`,
+        infoText: JSON.stringify({
+          inputMetadataDetected: beforeMeta,
+          outputMetadataAfterClean: afterMeta,
+          exifStripped: !afterMeta.hasExif
+        }, null, 2)
+      };
+    }
+  },
+  'image-grid-splitter': {
+    accept: 'image/png,image/jpeg,image/webp',
+    allowedTypes: ['png', 'jpg', 'webp'],
+    fields: [
+      { name: 'cols', label: 'Columns (1–6)', type: 'number', defaultValue: '3' },
+      { name: 'rows', label: 'Rows (1–6)', type: 'number', defaultValue: '2' }
+    ],
+    run: async ({ img, opts }) => {
+      const cols = Math.max(1, Math.min(6, Math.floor(Number(opts.cols) || 3)));
+      const rows = Math.max(1, Math.min(6, Math.floor(Number(opts.rows) || 2)));
+      const tileW = Math.max(1, Math.floor(img.naturalWidth / cols));
+      const tileH = Math.max(1, Math.floor(img.naturalHeight / rows));
+      const zip = new JSZip();
+
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          const tCanvas = document.createElement('canvas');
+          tCanvas.width = tileW;
+          tCanvas.height = tileH;
+          tCanvas.getContext('2d').drawImage(img, c * tileW, r * tileH, tileW, tileH, 0, 0, tileW, tileH);
+          const tBlob = await canvasToBlob(tCanvas, 'image/png', 0.95);
+          zip.file(`tile-r${r + 1}-c${c + 1}.png`, tBlob);
+        }
+      }
+      const previewCanvas = document.createElement('canvas');
+      previewCanvas.width = img.naturalWidth;
+      previewCanvas.height = img.naturalHeight;
+      const pctx = previewCanvas.getContext('2d');
+      pctx.drawImage(img, 0, 0);
+      pctx.strokeStyle = 'rgba(99, 102, 241, 0.85)';
+      pctx.lineWidth = Math.max(2, Math.round(img.naturalWidth / 300));
+      for (let c = 1; c < cols; c++) {
+        pctx.beginPath(); pctx.moveTo(c * tileW, 0); pctx.lineTo(c * tileW, previewCanvas.height); pctx.stroke();
+      }
+      for (let r = 1; r < rows; r++) {
+        pctx.beginPath(); pctx.moveTo(0, r * tileH); pctx.lineTo(previewCanvas.width, r * tileH); pctx.stroke();
+      }
+      const zipBlob = await zip.generateAsync({ type: 'blob' });
+      return {
+        canvas: previewCanvas,
+        blob: zipBlob,
+        filename: `split-grid-${rows}x${cols}.zip`,
+        infoText: `Created ${rows * cols} PNG tiles (${tileW}×${tileH} px each) inside split-grid-${rows}x${cols}.zip.`
+      };
+    }
+  },
+  'image-pixelate-blur-redactor': {
+    accept: 'image/png,image/jpeg,image/webp',
+    allowedTypes: ['png', 'jpg', 'webp'],
+    fields: [
+      { name: 'xPct', label: 'Start X (% from left, 0–95)', type: 'number', defaultValue: '15' },
+      { name: 'yPct', label: 'Start Y (% from top, 0–95)', type: 'number', defaultValue: '20' },
+      { name: 'wPct', label: 'Redact Width (% of image)', type: 'number', defaultValue: '40' },
+      { name: 'hPct', label: 'Redact Height (% of image)', type: 'number', defaultValue: '20' },
+      { name: 'blockSize', label: 'Pixel Block Size (4–60 px)', type: 'number', defaultValue: '16' }
+    ],
+    run: async ({ img, opts }) => {
+      const canvas = document.createElement('canvas');
+      canvas.width = img.naturalWidth;
+      canvas.height = img.naturalHeight;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(img, 0, 0);
+      const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+      const rect = {
+        x: (Math.max(0, Math.min(95, Number(opts.xPct) || 0)) / 100) * canvas.width,
+        y: (Math.max(0, Math.min(95, Number(opts.yPct) || 0)) / 100) * canvas.height,
+        w: (Math.max(5, Math.min(100, Number(opts.wPct) || 30)) / 100) * canvas.width,
+        h: (Math.max(5, Math.min(100, Number(opts.hPct) || 20)) / 100) * canvas.height
+      };
+      const nextPixels = pixelateRgbaRegion(imageData.data, canvas.width, canvas.height, rect, opts.blockSize);
+      imageData.data.set(nextPixels);
+      ctx.putImageData(imageData, 0, 0);
+      const blob = await canvasToBlob(canvas, 'image/png', 0.95);
+      return {
+        canvas,
+        blob,
+        filename: 'redacted-image.png',
+        infoText: `Pixelated region (${Math.round(rect.w)}×${Math.round(rect.h)} px) cleanly with block size ${opts.blockSize} px.`
+      };
+    }
+  },
+  'image-compare-overlay-checker': {
+    accept: 'image/png,image/jpeg,image/webp',
+    allowedTypes: ['png', 'jpg', 'webp'],
+    fields: [
+      { name: 'jpgQuality', label: 'Benchmark JPG/WebP Quality (0.4 – 0.95)', type: 'number', defaultValue: '0.82' }
+    ],
+    run: async ({ img, item, opts }) => {
+      const q = Math.max(0.4, Math.min(0.95, Number(opts.jpgQuality) || 0.82));
+      const canvas = document.createElement('canvas');
+      canvas.width = img.naturalWidth;
+      canvas.height = img.naturalHeight;
+      canvas.getContext('2d').drawImage(img, 0, 0);
+      const [pngBlob, jpgBlob, webpBlob] = await Promise.all([
+        canvasToBlob(canvas, 'image/png', 0.95),
+        canvasToBlob(canvas, 'image/jpeg', q),
+        canvasToBlob(canvas, 'image/webp', q)
+      ]);
+      const ratio = computeAspectRatioInfo(img.naturalWidth, img.naturalHeight);
+      const origSize = item.file?.size || item.bytes.byteLength;
+      const report = {
+        originalBytes: origSize,
+        aspectRatio: ratio.ratioText,
+        decimalRatio: ratio.decimalRatio,
+        megapixels: ratio.megapixels,
+        estimatedOutputs: {
+          png: formatFileSize(pngBlob ? pngBlob.size : 0),
+          jpeg: formatFileSize(jpgBlob ? jpgBlob.size : 0),
+          webp: formatFileSize(webpBlob ? webpBlob.size : 0)
+        },
+        recommendedFormat: webpBlob && jpgBlob && webpBlob.size <= jpgBlob.size ? 'WebP (Smallest)' : 'JPEG'
+      };
+      return {
+        canvas,
+        blob: webpBlob || jpgBlob || pngBlob,
+        filename: 'optimized-benchmark.webp',
+        infoText: JSON.stringify(report, null, 2)
+      };
     }
   }
 };

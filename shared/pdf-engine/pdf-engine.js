@@ -488,3 +488,177 @@ export async function flattenPdfWithRenderer(bytes, { workerSrcUrl = '', scale =
   }
   return imagesToPdf(items, { pageSize: 'fit' });
 }
+
+export async function editPdfMetadata(bytes, { title = '', author = '', subject = '', keywords = '', creator = '' } = {}) {
+  const doc = await loadPdfSafely(bytes);
+  if (title !== undefined && String(title).trim() !== '') doc.setTitle(String(title).trim());
+  if (author !== undefined && String(author).trim() !== '') doc.setAuthor(String(author).trim());
+  if (subject !== undefined && String(subject).trim() !== '') doc.setSubject(String(subject).trim());
+  if (creator !== undefined && String(creator).trim() !== '') doc.setCreator(String(creator).trim());
+  const kwList = String(keywords || '')
+    .split(',')
+    .map((k) => k.trim())
+    .filter(Boolean);
+  if (kwList.length > 0) doc.setKeywords(kwList);
+
+  const saved = await verifyAndSavePdf(doc, { useObjectStreams: true });
+  return {
+    ...saved,
+    metadata: {
+      title: doc.getTitle() || '',
+      author: doc.getAuthor() || '',
+      subject: doc.getSubject() || '',
+      creator: doc.getCreator() || '',
+      keywords: doc.getKeywords() || ''
+    }
+  };
+}
+
+export async function insertBlankPdfPages(bytes, { afterPage = 0, pageSize = 'match', count = 1 } = {}) {
+  const doc = await loadPdfSafely(bytes);
+  const total = doc.getPageCount();
+  const insertPos = Math.max(0, Math.min(total, Math.floor(Number(afterPage) || 0)));
+  const insertCount = Math.max(1, Math.min(20, Math.floor(Number(count) || 1)));
+  const refPage = doc.getPage(Math.min(Math.max(0, insertPos - 1), total - 1));
+  const refSize = refPage.getSize();
+
+  const dims = pageSize === 'a4'
+    ? [595.28, 841.89]
+    : (pageSize === 'letter' ? [612, 792] : [refSize.width, refSize.height]);
+
+  for (let i = 0; i < insertCount; i++) {
+    doc.insertPage(insertPos + i, dims);
+  }
+  return verifyAndSavePdf(doc, { useObjectStreams: true });
+}
+
+export async function addPdfHeaderFooter(bytes, {
+  headerLeft = '',
+  headerRight = '',
+  footerText = '',
+  pageRange = 'all',
+  colorPreset = 'slate'
+} = {}) {
+  const doc = await loadPdfSafely(bytes);
+  const font = await doc.embedFont(StandardFonts.Helvetica);
+  const pages = doc.getPages();
+  const indices = parsePageRange(pageRange, pages.length);
+
+  const palette = {
+    slate: rgb(0.35, 0.4, 0.48),
+    indigo: rgb(0.31, 0.27, 0.9),
+    emerald: rgb(0.02, 0.47, 0.34),
+    crimson: rgb(0.75, 0.09, 0.25)
+  };
+  const ink = palette[colorPreset] || palette.slate;
+  const hLeft = String(headerLeft || '').trim();
+  const hRight = String(headerRight || '').trim();
+  const fTxt = String(footerText || '').trim();
+
+  if (!hLeft && !hRight && !fTxt) {
+    throw new Error('Enter at least one header or footer text value.');
+  }
+
+  for (const idx of indices) {
+    const page = pages[idx];
+    const { width, height } = page.getSize();
+    if (hLeft) {
+      page.drawText(hLeft, { x: 36, y: height - 26, size: 9, font, color: ink });
+    }
+    if (hRight) {
+      const rw = font.widthOfTextAtSize(hRight, 9);
+      page.drawText(hRight, { x: Math.max(36, width - rw - 36), y: height - 26, size: 9, font, color: ink });
+    }
+    if (fTxt) {
+      const resolvedFooter = fTxt.replace(/\{n\}/g, String(idx + 1)).replace(/\{total\}/g, String(pages.length));
+      const fw = font.widthOfTextAtSize(resolvedFooter, 9);
+      page.drawText(resolvedFooter, { x: Math.max(36, (width - fw) / 2), y: 20, size: 9, font, color: ink });
+    }
+  }
+  return verifyAndSavePdf(doc, { useObjectStreams: true });
+}
+
+export async function compareTwoPdfs(bytesA, bytesB, nameA = 'Document A.pdf', nameB = 'Document B.pdf') {
+  const docA = await loadPdfSafely(bytesA);
+  const docB = await loadPdfSafely(bytesB);
+  const pagesA = docA.getPages().map((p, i) => {
+    const { width, height } = p.getSize();
+    return { page: i + 1, widthPt: Math.round(width), heightPt: Math.round(height) };
+  });
+  const pagesB = docB.getPages().map((p, i) => {
+    const { width, height } = p.getSize();
+    return { page: i + 1, widthPt: Math.round(width), heightPt: Math.round(height) };
+  });
+
+  const maxP = Math.max(pagesA.length, pagesB.length);
+  const dimensionMismatches = [];
+  for (let i = 0; i < maxP; i++) {
+    const a = pagesA[i];
+    const b = pagesB[i];
+    if (!a || !b || Math.abs(a.widthPt - b.widthPt) > 2 || Math.abs(a.heightPt - b.heightPt) > 2) {
+      dimensionMismatches.push({
+        page: i + 1,
+        a: a ? `${a.widthPt}x${a.heightPt}pt` : 'missing',
+        b: b ? `${b.widthPt}x${b.heightPt}pt` : 'missing'
+      });
+    }
+  }
+
+  return {
+    fileA: { name: nameA, pageCount: pagesA.length, bytes: bytesA.byteLength, title: docA.getTitle() || '', author: docA.getAuthor() || '' },
+    fileB: { name: nameB, pageCount: pagesB.length, bytes: bytesB.byteLength, title: docB.getTitle() || '', author: docB.getAuthor() || '' },
+    pageCountDelta: pagesB.length - pagesA.length,
+    sizeDeltaBytes: bytesB.byteLength - bytesA.byteLength,
+    dimensionMismatches
+  };
+}
+
+export async function standardizePdfPageSize(bytes, { targetSize = 'a4-portrait' } = {}) {
+  const srcDoc = await loadPdfSafely(bytes);
+  const outDoc = await PDFDocument.create();
+  const dimMap = {
+    'a4-portrait': [595.28, 841.89],
+    'a4-landscape': [841.89, 595.28],
+    'letter-portrait': [612, 792],
+    'letter-landscape': [792, 612]
+  };
+  const [targetW, targetH] = dimMap[targetSize] || dimMap['a4-portrait'];
+  const count = srcDoc.getPageCount();
+  for (let i = 0; i < count; i++) {
+    const srcPage = srcDoc.getPage(i);
+    if (!srcPage.node.Contents()) {
+      outDoc.addPage([targetW, targetH]);
+      continue;
+    }
+    const [embedded] = await outDoc.embedPdf(srcDoc, [i]);
+    const scale = Math.min(targetW / embedded.width, targetH / embedded.height);
+    const dw = embedded.width * scale;
+    const dh = embedded.height * scale;
+    const page = outDoc.addPage([targetW, targetH]);
+    page.drawPage(embedded, {
+      x: (targetW - dw) / 2,
+      y: (targetH - dh) / 2,
+      width: dw,
+      height: dh
+    });
+  }
+  return verifyAndSavePdf(outDoc, { useObjectStreams: true });
+}
+
+export async function extractOddOrEvenPdfPages(bytes, { parity = 'odd' } = {}) {
+  const srcDoc = await loadPdfSafely(bytes);
+  const total = srcDoc.getPageCount();
+  const indices = [];
+  for (let i = 0; i < total; i++) {
+    const pageNum = i + 1;
+    if (parity === 'even' && pageNum % 2 === 0) indices.push(i);
+    else if (parity !== 'even' && pageNum % 2 === 1) indices.push(i);
+  }
+  if (indices.length === 0) {
+    throw new Error(`This PDF has only ${total} page(s); no ${parity} pages found.`);
+  }
+  const outDoc = await PDFDocument.create();
+  const copied = await outDoc.copyPages(srcDoc, indices);
+  copied.forEach((p) => outDoc.addPage(p));
+  return verifyAndSavePdf(outDoc, { useObjectStreams: true });
+}

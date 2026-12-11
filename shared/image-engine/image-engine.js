@@ -137,3 +137,64 @@ export function sanitizeSvgMarkup(svgText) {
     .replace(/javascript:/gi, '')
     .trim();
 }
+
+export function computeAspectRatioInfo(width, height) {
+  const w = Math.max(1, Math.round(Number(width) || 1));
+  const h = Math.max(1, Math.round(Number(height) || 1));
+  const gcd = (a, b) => (b === 0 ? a : gcd(b, a % b));
+  const divisor = gcd(w, h);
+  return {
+    width: w,
+    height: h,
+    ratioText: `${w / divisor}:${h / divisor}`,
+    decimalRatio: Number((w / h).toFixed(3)),
+    megapixels: Number(((w * h) / 1e6).toFixed(2))
+  };
+}
+
+/**
+ * Pure RGBA buffer mosaic/pixelation filter over a normalized rectangle [x, y, w, h].
+ */
+export function pixelateRgbaRegion(rgba, imgW, imgH, rect, blockSize = 14) {
+  const out = new Uint8ClampedArray(rgba);
+  const w = Math.max(1, Math.floor(imgW));
+  const h = Math.max(1, Math.floor(imgH));
+  const bSize = Math.max(4, Math.min(80, Math.floor(Number(blockSize) || 14)));
+  const rx0 = Math.max(0, Math.min(w, Math.floor(rect.x || 0)));
+  const ry0 = Math.max(0, Math.min(h, Math.floor(rect.y || 0)));
+  const rx1 = Math.max(rx0, Math.min(w, Math.floor((rect.x || 0) + (rect.w || 0))));
+  const ry1 = Math.max(ry0, Math.min(h, Math.floor((rect.y || 0) + (rect.h || 0))));
+
+  for (let by = ry0; by < ry1; by += bSize) {
+    for (let bx = rx0; bx < rx1; bx += bSize) {
+      let r = 0; let g = 0; let b = 0; let a = 0; let count = 0;
+      const endY = Math.min(ry1, by + bSize);
+      const endX = Math.min(rx1, bx + bSize);
+      for (let py = by; py < endY; py++) {
+        for (let px = bx; px < endX; px++) {
+          const idx = (py * w + px) * 4;
+          r += out[idx];
+          g += out[idx + 1];
+          b += out[idx + 2];
+          a += out[idx + 3];
+          count++;
+        }
+      }
+      if (count === 0) continue;
+      const avgR = Math.round(r / count);
+      const avgG = Math.round(g / count);
+      const avgB = Math.round(b / count);
+      const avgA = Math.round(a / count);
+      for (let py = by; py < endY; py++) {
+        for (let px = bx; px < endX; px++) {
+          const idx = (py * w + px) * 4;
+          out[idx] = avgR;
+          out[idx + 1] = avgG;
+          out[idx + 2] = avgB;
+          out[idx + 3] = avgA;
+        }
+      }
+    }
+  }
+  return out;
+}

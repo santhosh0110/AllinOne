@@ -29,6 +29,8 @@ export function initTool() {
     el('option', { value: 'email', textContent: 'Email (mailto:)' }),
     el('option', { value: 'phone', textContent: 'Phone (tel:)' }),
     el('option', { value: 'sms', textContent: 'SMS Message' }),
+    el('option', { value: 'geo', textContent: 'Geo Coordinates (Map)' }),
+    el('option', { value: 'event', textContent: 'Calendar Event (iCal)' }),
     el('option', { value: 'text', textContent: 'Plain Text' })
   ]);
 
@@ -44,6 +46,18 @@ export function initTool() {
     el('option', { value: '#4F46E5', textContent: 'Color: Indigo' }),
     el('option', { value: '#047857', textContent: 'Color: Emerald' }),
     el('option', { value: '#991B1B', textContent: 'Color: Crimson' })
+  ]);
+
+  const bgSel = el('select', { id: 'qr-bg', class: 'select', 'aria-label': 'QR background color' }, [
+    el('option', { value: '#FFFFFF', selected: true, textContent: 'BG: Crisp White' }),
+    el('option', { value: '#FFFBEB', textContent: 'BG: Warm Cream' }),
+    el('option', { value: '#F0F9FF', textContent: 'BG: Ice Blue' })
+  ]);
+
+  const sizeSel = el('select', { id: 'qr-size', class: 'select', 'aria-label': 'PNG export resolution' }, [
+    el('option', { value: '260', selected: true, textContent: 'PNG Size: 260 px (Web)' }),
+    el('option', { value: '512', textContent: 'PNG Size: 512 px (HD)' }),
+    el('option', { value: '1024', textContent: 'PNG Size: 1024 px (Print)' })
   ]);
 
   const fieldsHost = el('div', { class: 'tool-form-grid' });
@@ -135,6 +149,26 @@ export function initTool() {
         el('div', { class: 'form-group' }, [el('label', { for: 'qr-sphone', class: 'form-label', textContent: 'Phone Number' }), inputs.phone]),
         el('div', { class: 'form-group' }, [el('label', { for: 'qr-smsg', class: 'form-label', textContent: 'Message' }), inputs.message])
       );
+    } else if (t === 'geo') {
+      inputs.latitude = el('input', { id: 'qr-lat', type: 'number', step: 'any', class: 'input', value: '12.9716' });
+      inputs.longitude = el('input', { id: 'qr-lng', type: 'number', step: 'any', class: 'input', value: '77.5946' });
+      inputs.label = el('input', { id: 'qr-glabel', type: 'text', class: 'input', placeholder: 'Optional place label' });
+      fieldsHost.append(
+        el('div', { class: 'form-group' }, [el('label', { for: 'qr-lat', class: 'form-label', textContent: 'Latitude' }), inputs.latitude]),
+        el('div', { class: 'form-group' }, [el('label', { for: 'qr-lng', class: 'form-label', textContent: 'Longitude' }), inputs.longitude]),
+        el('div', { class: 'form-group col-span-full' }, [el('label', { for: 'qr-glabel', class: 'form-label', textContent: 'Place Name (Optional)' }), inputs.label])
+      );
+    } else if (t === 'event') {
+      inputs.summary = el('input', { id: 'qr-esum', type: 'text', class: 'input', placeholder: 'Product Launch Sync' });
+      inputs.location = el('input', { id: 'qr-eloc', type: 'text', class: 'input', placeholder: 'Room A or Google Meet' });
+      inputs.start = el('input', { id: 'qr-estart', type: 'datetime-local', class: 'input', value: '2026-12-20T10:00' });
+      inputs.end = el('input', { id: 'qr-eend', type: 'datetime-local', class: 'input', value: '2026-12-20T11:00' });
+      fieldsHost.append(
+        el('div', { class: 'form-group' }, [el('label', { for: 'qr-esum', class: 'form-label', textContent: 'Event Title' }), inputs.summary]),
+        el('div', { class: 'form-group' }, [el('label', { for: 'qr-eloc', class: 'form-label', textContent: 'Location' }), inputs.location]),
+        el('div', { class: 'form-group' }, [el('label', { for: 'qr-estart', class: 'form-label', textContent: 'Start' }), inputs.start]),
+        el('div', { class: 'form-group' }, [el('label', { for: 'qr-eend', class: 'form-label', textContent: 'End' }), inputs.end])
+      );
     }
   }
 
@@ -170,15 +204,24 @@ export function initTool() {
       } else if (t === 'sms') {
         fields.phone = inputs.phone.value;
         fields.message = inputs.message.value;
+      } else if (t === 'geo') {
+        fields.latitude = inputs.latitude.value;
+        fields.longitude = inputs.longitude.value;
+        fields.label = inputs.label.value;
+      } else if (t === 'event') {
+        fields.summary = inputs.summary.value;
+        fields.location = inputs.location.value;
+        fields.start = inputs.start.value;
+        fields.end = inputs.end.value;
       }
 
       const payload = buildQrPayload(t, fields);
       currentPayload = payload;
       const qrOpts = {
-        width: 260,
+        width: Number(sizeSel.value) || 260,
         margin: 2,
         errorCorrectionLevel: ecSel.value || 'M',
-        color: { dark: fgSel.value || '#0F172A', light: '#FFFFFF' }
+        color: { dark: fgSel.value || '#0F172A', light: bgSel.value || '#FFFFFF' }
       };
       currentPngDataUrl = await QRCode.toDataURL(payload, qrOpts);
       currentSvgString = await QRCode.toString(payload, { type: 'svg', margin: 2, errorCorrectionLevel: ecSel.value || 'M', color: qrOpts.color });
@@ -216,6 +259,14 @@ export function initTool() {
         el('div', { class: 'form-group' }, [
           el('label', { for: 'qr-fg', class: 'form-label', textContent: 'QR Color Style' }),
           fgSel
+        ]),
+        el('div', { class: 'form-group' }, [
+          el('label', { for: 'qr-bg', class: 'form-label', textContent: 'Background' }),
+          bgSel
+        ]),
+        el('div', { class: 'form-group' }, [
+          el('label', { for: 'qr-size', class: 'form-label', textContent: 'Export Resolution' }),
+          sizeSel
         ])
       ]),
       fieldsHost,

@@ -20,14 +20,45 @@ export function initTool() {
 
   let expression = '';
   let lastResult = '0';
+  let memoryVal = 0;
+  const history = [];
 
   const exprDisplay = el('div', { class: 'calc-expr', 'aria-label': 'Current expression' }, '');
   const valDisplay = el('div', { class: 'calc-value', 'aria-live': 'polite' }, '0');
+  const memBadge = el('span', { class: 'badge', hidden: true }, 'M: 0');
+  const tapeHost = el('div', { class: 'tool-panel', hidden: true });
   const errorBanner = createErrorBanner();
 
   function syncDisplay() {
     exprDisplay.textContent = expression || '0';
     valDisplay.textContent = lastResult;
+    memBadge.textContent = `M: ${memoryVal}`;
+    memBadge.hidden = memoryVal === 0;
+  }
+
+  function renderTape() {
+    clearEl(tapeHost);
+    if (history.length === 0) {
+      tapeHost.hidden = true;
+      return;
+    }
+    tapeHost.hidden = false;
+    tapeHost.appendChild(el('div', { class: 'form-label', textContent: 'Recent History (click to reuse)' }));
+    const list = el('div', { class: 'tool-action-bar' });
+    history.slice(0, 8).forEach((entry) => {
+      list.appendChild(
+        el('button', {
+          type: 'button',
+          class: 'btn btn-ghost btn-sm',
+          onClick: () => {
+            expression = entry.result;
+            manualInput.value = expression;
+            syncDisplay();
+          }
+        }, `${entry.expr} = ${entry.result}`)
+      );
+    });
+    tapeHost.appendChild(list);
   }
 
   function appendToken(tok) {
@@ -58,10 +89,21 @@ export function initTool() {
       exprDisplay.textContent = `${target} =`;
       valDisplay.textContent = lastResult;
       expression = lastResult;
+      history.unshift({ expr: target, result: lastResult });
+      if (history.length > 12) history.pop();
+      renderTape();
     } catch (err) {
       setErrorBanner(errorBanner, err.message);
     }
   }
+
+  const memKeys = [
+    { label: 'MC', action: () => { memoryVal = 0; syncDisplay(); } },
+    { label: 'MR', action: () => { expression += String(memoryVal); manualInput.value = expression; syncDisplay(); } },
+    { label: 'M+', action: () => { memoryVal = Number((memoryVal + (Number(lastResult) || 0)).toFixed(10)); syncDisplay(); } },
+    { label: 'M−', action: () => { memoryVal = Number((memoryVal - (Number(lastResult) || 0)).toFixed(10)); syncDisplay(); } },
+    { label: '%', action: () => { appendToken('/100'); manualInput.value = expression; } }
+  ];
 
   const keys = [
     { label: 'C', cls: 'calc-key calc-key--op', action: clearAll },
@@ -119,8 +161,11 @@ export function initTool() {
   });
 
   const panel = el('div', { class: 'tool-panel', tabindex: '0', 'aria-label': 'Basic calculator workspace' }, [
-    el('div', { class: 'calc-display' }, [exprDisplay, valDisplay]),
+    el('div', { class: 'calc-display' }, [memBadge, exprDisplay, valDisplay]),
     errorBanner,
+    el('div', { class: 'tool-action-bar' }, memKeys.map((mk) =>
+      el('button', { type: 'button', class: 'btn btn-secondary btn-sm', onClick: mk.action }, mk.label)
+    )),
     el('div', { class: 'form-group' }, [
       el('label', { for: 'calc-expr-field', class: 'form-label', textContent: 'Keyboard Expression' }),
       manualInput
@@ -139,8 +184,17 @@ export function initTool() {
           clearAll();
           manualInput.value = '';
         }
-      }, [icon('RotateCcw', { size: 15 }), 'Clear'])
-    ])
+      }, [icon('RotateCcw', { size: 15 }), 'Clear']),
+      el('button', {
+        type: 'button',
+        class: 'btn btn-ghost btn-sm',
+        onClick: () => {
+          history.length = 0;
+          renderTape();
+        }
+      }, 'Clear History')
+    ]),
+    tapeHost
   ]);
   manualInput.id = 'calc-expr-field';
 
